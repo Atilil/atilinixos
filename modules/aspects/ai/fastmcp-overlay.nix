@@ -24,15 +24,5 @@ _: let
       ];
   };
 in {
-  den.aspects.ai = {
-    os.nixpkgs.overlays = [overlay];
-    # Integrated HM inherits the NixOS overlays; standalone HM needs its own
-    homeManager = {
-      config,
-      lib,
-      ...
-    }: {
-      nixpkgs.overlays = lib.mkIf (!config.submoduleSupport.enable) [overlay];
-    };
-  };
+  den.aspects.ai.os.nixpkgs.overlays = [overlay];
 }
