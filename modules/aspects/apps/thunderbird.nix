@@ -2,6 +2,7 @@ _: {
   den.aspects.thunderbird.homeManager = {config, ...}: {
     programs.thunderbird = {
       enable = true;
+      languagePacks = ["fr"];
       profiles.${config.home.username} = {
         isDefault = true;
         search.default = "ddg";
@@ -16,6 +17,9 @@ _: {
         "datareporting.policy.dataSubmissionPolicyAcceptedVersion" = 2;
         "datareporting.policy.dataSubmissionPolicyNotifiedTime" = 1777420605835;
         "mail.close_message_window.on_delete" = true;
+        "mail.shell.checkDefaultClient" = false;
+        "mail.SpellCheckBeforeSend" = true;
+        "mailnews.emptyJunk.dontAskAgain" = true;
         "mail.compose.big_attachments.threshold_kb" = 10240;
         "mail.spam.logging.enabled" = true;
         "mail.spam.manualMark" = true;
