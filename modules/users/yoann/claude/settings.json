@@ -47,7 +47,7 @@
       "Bash(nh os boot:*)",
       "Bash(sudo:*)"
     ],
-    "defaultMode": "default"
+    "defaultMode": "auto"
   },
   "hooks": {
     "PreToolUse": [
@@ -82,6 +82,10 @@
       }
     ]
   },
+  "worktree": {
+    "baseRef": "fresh"
+  },
+  "enableWorkflows": true,
   "statusLine": {
     "type": "command",
     "command": "claude-hud",
@@ -89,15 +93,32 @@
   },
   "outputStyle": "Explanatory",
   "language": "French",
+  "feedbackDrafts": "notify",
+  "spinnerTipsEnabled": false,
   "effortLevel": "high",
   "awaySummaryEnabled": false,
+  "askUserQuestionTimeout": "never",
+  "pluginConfigs": {
+    "cc-plugin-agents-md@builtin": {
+      "options": {
+        "instructionFiles": "claude-md-or-agents-md"
+      }
+    },
+    "cc-plugin-easel@builtin": {
+      "options": {
+        "autoCharts": true
+      }
+    }
+  },
+  "tui": "fullscreen",
+  "prefersReducedMotion": true,
   "theme": "dark",
   "editorMode": "vim",
-  "verbose": true,
-  "preferredNotifChannel": "notifications_disabled",
+  "verbose": false,
+  "preferredNotifChannel": "auto",
   "autoCompactEnabled": true,
   "idleCompaction": false,
+  "autoContinueAtUsageLimit": false,
   "remoteControlAtStartup": true,
-  "agentPushNotifEnabled": true,
-  "tui": "fullscreen"
+  "agentPushNotifEnabled": false
 }
