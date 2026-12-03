@@ -25,6 +25,7 @@ _: {
       enable = true;
       settings = {
         email = config.userInfo.emails.primary;
+        sso_id = "vaultwarden";
         base_url = "https://vault.macopla.com/";
         pinentry = rbwPinentryKeyring;
         lock_timeout = 86400;
