@@ -52,6 +52,21 @@
         initrd.kernelModules = ["i915"];
       };
 
+      machine.outputs = {
+        "LG Electronics 38GN950 307NTDV46930" = {
+          width = 3840;
+          height = 1600;
+          refresh = 60;
+          primary = true;
+        };
+        "LG Electronics 38GL950G #ASPI8t0uCzLd" = {
+          width = 3840;
+          height = 1600;
+          refresh = 30;
+          y = 1600;
+        };
+      };
+
       networking.firewall.enable = true;
 
       services.openssh.enable = false;

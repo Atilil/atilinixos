@@ -63,9 +63,14 @@
         initrd.kernelModules = ["i915"];
         extraModprobeConfig = "options snd-hda-intel patch=hda-jack-retask.fw,hda-jack-retask.fw,hda-jack-retask.fw,hda-jack-retask.fw";
       };
+
       networking.firewall.enable = true;
       services.openssh.enable = false;
       services.xserver.videoDrivers = ["nvidia"];
+      sops.secrets.nas_ext_smb_credentials = {};
+      users.mutableUsers = false;
+      users.users.root.hashedPasswordFile = config.sops.secrets.root_password.path;
+
       hardware = {
         graphics.enable = true;
         nvidia = {
@@ -74,9 +79,20 @@
         };
         firmware = [hdaFwPkg];
       };
-      sops.secrets.nas_ext_smb_credentials = {};
-      users.mutableUsers = false;
-      users.users.root.hashedPasswordFile = config.sops.secrets.root_password.path;
+      machine.outputs = {
+        "LG Electronics 38GN950 307NTDV46930" = {
+          width = 3840;
+          height = 1600;
+          refresh = 144;
+          primary = true;
+        };
+        "LG Electronics 38GL950G #ASPI8t0uCzLd" = {
+          width = 3840;
+          height = 1600;
+          refresh = 60;
+          y = 1600;
+        };
+      };
     };
   };
 }
