@@ -14,14 +14,9 @@
   };
 
   # mkHosts: ["u1" "u2"] -> { users = { u1 = {}; u2 = {}; }; }
-  # mkHomes: "host" ["u1" "u2"] -> { "u1@host" = {}; "u2@host" = {}; }
   mkHosts = users: {
     users = lib.genAttrs users (_: {});
   };
-  mkHomes = host: users: let
-    names = map (u: "${u}@${host}") users;
-  in
-    lib.genAttrs names (_: {});
 
   # Exposes nixpkgs-unstable as pkgs.unstable.<pkg> (usage: programs.foo.package = pkgs.unstable.foo).
   # Imported rather than legacyPackages so allowUnfree applies.
@@ -50,30 +45,16 @@ in {
         nixpkgs.overlays = [unstableOverlay];
       };
 
-      homeManager = {
-        config,
-        lib,
-        ...
-      }: {
+      # HM is integrated in NixOS: it inherits nixpkgs config and overlays from os above
+      homeManager = _: {
         _module.args.flakePath = flakePath;
         home.stateVersion = "25.11"; # WARNING: set at the initial installation, never change
-        # Integrated HM inherits nixpkgs from NixOS; standalone HM needs its own config.
-        # HACK: den's insecureModule keys on osConfig.useGlobalPkgs, which is true for standalone HM too,
-        # so it skips the standalone nixpkgs; re-emit the battery value here.
-        nixpkgs.config = lib.mkIf (!config.submoduleSupport.enable) (
-          nixpkgsConfig
-          // {
-            permittedInsecurePackages = config.permittedInsecurePackages.packages or [];
-          }
-        );
-        # Standalone HM only: integrated HM inherits overlays from NixOS above
-        nixpkgs.overlays = lib.mkIf (!config.submoduleSupport.enable) [unstableOverlay];
       };
     };
 
     schema = {
       user.classes = lib.mkDefault ["homeManager"]; # Home Manager for every user, unless a user's classes say otherwise
-      conf.includes = []; # Aspects common to all entities (hosts, users, homes)
+      conf.includes = []; # Aspects common to all entities (hosts, users)
       host.includes = with den; [
         # Aspects common to all hosts: add here instead of repeating in each host
         aspects.home-manager
@@ -91,14 +72,6 @@ in {
         aspects.userDirs
         aspects.userInfo
       ];
-
-      # Aspects common to all standalone HM configs
-      home.includes = with den; [
-        batteries.define-user
-        aspects.browser
-        aspects.userDirs
-        aspects.userInfo
-      ];
     };
 
     # See https://den.denful.dev/guides/declare-hosts/
@@ -106,15 +79,6 @@ in {
       lib.mapAttrs (
         _: systemHosts:
           lib.mapAttrs (_: mkHosts) systemHosts
-      )
-      fleet;
-
-    # Standalone HM configs (nh home switch -c user@host), see
-    # https://den.denful.dev/guides/home-manager/
-    homes =
-      lib.mapAttrs (
-        _: systemHosts:
-          lib.mergeAttrsList (lib.mapAttrsToList mkHomes systemHosts)
       )
       fleet;
   };
