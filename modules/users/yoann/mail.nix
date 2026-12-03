@@ -46,6 +46,8 @@ _: {
     programs.thunderbird.settings = {
       "font.name.sans-serif.x-western" = "JetBrainsMono Nerd Font";
       "msgcompose.font_face" = "JetBrainsMono Nerd Font";
+      "mail.uifontsize" = 15;
+      "mail.tabs.drawInTitlebar" = false;
     };
 
     # account2 = Unified Folders; HM drops it from the list every start, so TB recreates it
