@@ -36,7 +36,7 @@ _: {
             };
           };
         });
-        default = null;
+        default = {};
         description = "Monitors keyed by their EDID name";
       };
     };
