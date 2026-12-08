@@ -8,10 +8,9 @@ Instructions for Claude Code at the `~/Projets` workspace root.
 
 - **Talk to the user in French.** All exchanges, explanations and summaries.
 - **Repository documentation and code comments follow each repo's own
-  convention** — stated in that repo's `CLAUDE.md`. Most are French; the NixOS
-  config uses English code comments.
+  convention**. Most are French; the NixOS config uses English code comments.
 - **Model-facing instruction files are written in English** — agent definitions
-  under `.claude/agents/`, and this file. They are prompts, not documentation:
+  under `~/.claude/agents/`, and this file. They are prompts, not documentation:
   English tokenises more compactly and keeps them portable across assistants.
 
 This is not a contradiction: the language a file is *written in* follows who
@@ -21,8 +20,10 @@ reads it. A human reads the docs, a model reads the agents.
 
 ## Repository layout
 
-This directory is the local root of a multi-repo workspace. Each repo carries
-its own `CLAUDE.md` with the context specific to it.
+This directory is the local root of a multi-repo workspace. `nixos/`,
+`quickdata/`, `corne/` and `jellyfin/` carry their own `CLAUDE.md`; the
+`homelab/` repos have none — their facts live in `README.md`, `docs/` and the
+code (see *How the split works*).
 
 | Repo | Remote | Contents |
 |---|---|---|
@@ -33,12 +34,13 @@ its own `CLAUDE.md` with the context specific to it.
 | `homelab/renovate-config/` | `forge.macopla.com:homelab/renovate-config` | Shared Renovate preset |
 | `homelab/template/` | `forge.macopla.com:homelab/template` | Repository skeleton: Nix dev shell, pre-commit, CI |
 | `homelab/.github/` | `github.com:atilili-homelab/.github` | GitHub organisation profile README |
-| `nixos/` | `gitlab.com:atilili/nixos` | Laptop config: NixOS, Hyprland, home-manager |
+| `nixos/` | `forge.macopla.com:yoann/NixOS` | Laptop config: NixOS, Hyprland, home-manager; also deploys this file and the agents |
 | `notes/` | `gitlab.com:atilili/notes` | Obsidian vault (working notes) |
 | `wiki/` | `gitlab.com:atilili/wiki` | BookStack documentation export |
 | `quickdata/` | local | NocoDB infrastructure project |
 | `corne/` | local | Corne keyboard QMK firmware + userspace |
-| `jellyfin-plugins/` | `github.com:Atilil/jellyfin-plugins` | User's own Jellyfin plugins (WatchSync, JellyTag) |
+| `jellyfin/` | local dir; repos `github.com:Atilil/{jellyfin-plugins,jellytag,watchsync}` | User's own Jellyfin plugins |
+| `forks/` | local dir; e.g. `github.com:Atilil/noctalia-greeter` | Forks of upstream projects |
 | `learning/` | local | Course material and exercises |
 
 `homelab/` is a plain directory, not a repo: it groups the infrastructure repos,
@@ -55,7 +57,8 @@ the **obsidian** agent, never by reading vault files directly.
 
 ## Specialised agents
 
-Agents in `.claude/agents/` are available across every sub-repository.
+Agents live in `~/.claude/agents/`, deployed by home-manager from
+`nixos/modules/users/yoann/claude/` — edit them there and rebuild.
 
 | Agent | Scope |
 |---|---|
