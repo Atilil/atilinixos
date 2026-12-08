@@ -13,7 +13,6 @@
       aspects.greeter
       aspects.clavier
       aspects.file-manager
-      aspects.hyprland
       aspects.gaming
       aspects.shell
     ];
