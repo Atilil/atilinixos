@@ -22,7 +22,8 @@ _: {
         enable = true;
         package = pkgs.llama-cpp-vulkan;
         inherit modelsDir;
-        # 127.0.0.1:8080 by default, firewall untouched.
+        host = "0.0.0.0";
+        openFirewall = true;
         extraFlags = [
           # One model resident at a time: 16 GB of VRAM.
           "--models-max"
