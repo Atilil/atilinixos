@@ -277,16 +277,16 @@
         ]
       },
       "locked": {
-        "lastModified": 1795183913,
-        "narHash": "sha256-6ojA9tFyaZO+jczG0KCP42xvCMbKVd5WLaAWvc5QGjA=",
+        "lastModified": 1796206986,
+        "narHash": "sha256-Hjn3k+JTBRZ7vXgnxw2tZkDrAMn65BHLzw8M1KjBKxM=",
         "owner": "noctalia-dev",
         "repo": "noctalia-greeter",
-        "rev": "2726e75375d95d5458d021f76c330ab14f6a5d03",
+        "rev": "2e374531d33641146a421708c82605e63275842f",
         "type": "github"
       },
       "original": {
         "owner": "noctalia-dev",
-        "ref": "v1.7.1",
+        "ref": "v1.7.2",
         "repo": "noctalia-greeter",
         "type": "github"
       }

@@ -9,7 +9,7 @@ in {
   # package is small, so the lost upstream binary cache costs one local build.
   flake-file.inputs.noctalia-greeter = {
     # renovate: datasource=github-tags depName=noctalia-dev/noctalia-greeter
-    url = "github:noctalia-dev/noctalia-greeter/v1.7.1";
+    url = "github:noctalia-dev/noctalia-greeter/v1.7.2";
     inputs.nixpkgs.follows = "nixpkgs";
   };
 
