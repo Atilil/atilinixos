@@ -30,6 +30,9 @@ in {
       }: {
         hardware.nvidia.nvidiaPersistenced = true;
 
+        # The desktop leaves llama-server stopped; here it is the whole point of the machine.
+        local.llm.autostart = true;
+
         # Declared by hand: the den user aspect would pull the whole desktop in.
         users.users.yoann = {
           isNormalUser = true;

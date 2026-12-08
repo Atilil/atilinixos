@@ -9,6 +9,7 @@
       aspects.docker
       aspects.packages
       aspects.shell
+      aspects.llm
     ];
 
     os = {
