@@ -9,7 +9,7 @@
 
   inputs = {
     den.url = "github:denful/den/v0.20.0";
-    flake-file.url = "github:vic/flake-file/v0.7.0";
+    flake-file.url = "github:vic/flake-file/v0.8.0";
     flake-parts = {
       url = "github:hercules-ci/flake-parts";
       inputs.nixpkgs-lib.follows = "nixpkgs";
