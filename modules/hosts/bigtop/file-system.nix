@@ -1,5 +1,5 @@
 _: {
-  den.aspects.bigtop.os = {
+  den.aspects.bigtop-base.os = {
     config,
     lib,
     utils,
