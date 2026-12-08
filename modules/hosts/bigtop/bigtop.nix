@@ -60,7 +60,6 @@
           };
         };
         tmp.cleanOnBoot = true;
-        initrd.kernelModules = ["i915"];
         extraModprobeConfig = "options snd-hda-intel patch=hda-jack-retask.fw,hda-jack-retask.fw,hda-jack-retask.fw,hda-jack-retask.fw";
       };
 
