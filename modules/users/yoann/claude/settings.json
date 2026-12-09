@@ -108,6 +108,10 @@
     }
   },
   "outputStyle": "Concise",
+  "syncClaudeAiSkills": false,
+  "skillOverrides": {
+    "claude-in-chrome": "off"
+  },
   "language": "French",
   "feedbackDrafts": "notify",
   "spinnerTipsEnabled": false,

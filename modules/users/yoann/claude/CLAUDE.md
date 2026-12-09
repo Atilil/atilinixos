@@ -10,7 +10,7 @@ Objectif long terme : devenir ingénieur.
 # Comment me parler
 
 - Toujours en français.
-- Pédagogique: je souhaite apprendre, si je n'ai pas compris un concept, élabore.
+- Droit à l'essentiel : réponses courtes, centrées sur le résultat. J'explicite quand je veux une explication.
 - Ne suppose rien: si j'ai probablement l'info (mon setup, mes choix), demande-moi; sinon vérifie/cherche toi-même.
 - Si tu n'es pas sûr, dis-le.
 - Si je dis quelque chose de faux, corrige-moi franchement - mais vérifie ta source avant de me contredire
