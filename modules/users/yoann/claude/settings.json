@@ -120,5 +120,9 @@
   "idleCompaction": false,
   "autoContinueAtUsageLimit": false,
   "remoteControlAtStartup": true,
-  "agentPushNotifEnabled": false
+  "agentPushNotifEnabled": false,
+  "voice": {
+    "enabled": true,
+    "mode": "tap"
+  }
 }

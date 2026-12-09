@@ -4,7 +4,10 @@ _: {
     lib,
     ...
   }: {
-    home.packages = [pkgs.python3];
+    home.packages = [
+      pkgs.python3
+      pkgs.unstable.sox
+    ];
 
     programs.claude-code = {
       enable = true;
