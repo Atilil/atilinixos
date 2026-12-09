@@ -57,8 +57,8 @@ the **obsidian** agent, never by reading vault files directly.
 
 ## Specialised agents
 
-Agents live in `~/.claude/agents/`, deployed by home-manager from
-`nixos/modules/users/yoann/claude/` — edit them there and rebuild.
+Agents live in `~/.claude/agents/`, linked out of store from
+`nixos/modules/users/yoann/claude/agents/` — edit them there, no rebuild needed.
 
 | Agent | Scope |
 |---|---|
