@@ -68,11 +68,10 @@
 
       services.openssh.enable = false;
 
-      # Family layout (maria, audrey); yoann's own is in users/yoann/keyboard.nix.
-      # The toggle lets him type his password at the greeter.
+      # Primary user (yoann) first; fr for audrey at the greeter, her Plasma sets its own layout.
       services.xserver.xkb = {
-        layout = "fr,us";
-        variant = ",intl";
+        layout = "us,fr";
+        variant = "intl,";
         options = "grp:win_space_toggle,eurosign:e";
       };
 

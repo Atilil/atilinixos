@@ -68,8 +68,9 @@ Vocabulaire : `GLOSSARY.md` (aspect, feature, bundle, group, host, machine facts
   (voir `aspects/dev/rbw.nix`, `users/yoann/claude/package.nix`).
 - **UWSM** : dans `wm/hyprland/hyprland.nix` côté HM, `package = null`, `portalPackage = null`, `systemd.enable = false`
   sont obligatoires (`withUWSM` est géré côté NixOS).
-- **Clavier** : `services.xserver.xkb` du host = disposition de la famille (greeter, console, Plasma : fr) ;
-  yoann (us intl + us) la remplace dans Umbriel et Hyprland via `users/yoann/keyboard.nix`.
+- **Clavier** : `services.xserver.xkb` du host = disposition du greeter et défaut des sessions, user primaire en
+  premier (laptop `us,fr`, bigtop `us`, ideapad `fr`). Chaque user peut la remplacer : yoann dans Umbriel et
+  Hyprland (`users/yoann/keyboard.nix`), audrey dans Plasma (`audrey.nix`).
 - **Écrans** : Umbriel lit `machine.outputs` (état : `umbriel outputs`) ; Hyprland : `wm/hyprland/monitors.nix`.
 - **Umbriel suit la branche `cachix`**, sans release : un bump du lock peut changer l'interface
   (ex. un nombre nu désigne un espace *nommé*, les positions s'écrivent `--index N`).
