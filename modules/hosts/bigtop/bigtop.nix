@@ -63,7 +63,15 @@
       };
 
       networking.firewall.enable = true;
-      services.xserver.videoDrivers = ["nvidia"];
+      services.xserver = {
+        videoDrivers = ["nvidia"];
+        # yoann only: same layout as users/yoann/keyboard.nix, for greeter and console.
+        xkb = {
+          layout = "us,us";
+          variant = "intl,";
+          options = "grp:win_space_toggle,eurosign:e";
+        };
+      };
       sops.secrets.nas_ext_smb_credentials = {};
       users.mutableUsers = false;
       users.users.root.hashedPasswordFile = config.sops.secrets.root_password.path;
