@@ -1,8 +1,7 @@
-{inputs, ...}: {
+_: {
   den.aspects.ideapad.os = {
     config,
     pkgs,
-    lib,
     ...
   }: let
     breeze = pkgs.kdePackages.breeze;
@@ -43,20 +42,12 @@
         }
       );
   in {
+    # hide-single-session.patch hides the session selector, which upstream cannot do by option.
+    greeter.extraPatches = [./hide-single-session.patch];
+
     services.displayManager.noctalia-greeter = {
       # maria alone logs in here; the feature's default is yoann.
       passwordless-sync-users = [];
-
-      # hide-single-session.patch hides the session selector, which upstream cannot do by option.
-      # Replaces the feature's package, so the layout patch is repeated here.
-      package = lib.mkForce (inputs.noctalia-greeter.packages.${pkgs.stdenv.hostPlatform.system}.default.overrideAttrs (old: {
-        patches =
-          (old.patches or [])
-          ++ [
-            ../../aspects/wm/greeter/layout-user-session.patch
-            ./hide-single-session.patch
-          ];
-      }));
 
       settings = {
         # Name as listed by `noctalia-greeter sessions`.
