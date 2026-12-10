@@ -15,7 +15,7 @@
     allHostsFlat;
 in {
   den.aspects.sops = {
-    nixos = {config, ...}: {
+    os = {config, ...}: {
       imports = [inputs.sops-nix.nixosModules.sops];
       sops = {
         defaultSopsFile = ./secrets.yaml;

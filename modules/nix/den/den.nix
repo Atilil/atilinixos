@@ -59,7 +59,7 @@ in {
         # Aspects common to all hosts: add here instead of repeating in each host
         aspects.home-manager
         aspects.plymouth
-        # Users' system content (nixos/os, provides.to-hosts) reaches their hosts only on opt-in
+        # Users' system content (os, provides.to-hosts) reaches their hosts only on opt-in
         # since https://github.com/denful/den/issues/694
         batteries.user-aspects
         batteries.mutual-provider
