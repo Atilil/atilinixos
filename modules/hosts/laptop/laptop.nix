@@ -68,10 +68,12 @@
 
       services.openssh.enable = false;
 
+      # Family layout (maria, audrey); yoann's own is in users/yoann/keyboard.nix.
+      # The toggle lets him type his password at the greeter.
       services.xserver.xkb = {
-        layout = "us,fr";
-        variant = "intl,oss";
-        options = "grp:win_space_toggle,eurosign:e,caps:escape";
+        layout = "fr,us";
+        variant = ",intl";
+        options = "grp:win_space_toggle,eurosign:e";
       };
 
       # Plasma for audrey only: no Discover (changes go through the config), no X11 session.
