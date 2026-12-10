@@ -35,7 +35,15 @@ in {
         # Adds a keyboard layout indicator and per-user sessions ([session.users]).
         package = patchedGreeter pkgs [./greeter/layout-user-session.patch];
 
+        # Lets yoann push the Noctalia wallpaper/palette/font to the greeter (sync.toml)
+        # through polkit without a password prompt. Defaults for the yoann-centric hosts;
+        # a host with another login model overrides them.
+        passwordless-sync-users = lib.mkDefault ["yoann"];
+
         settings = {
+          session.default = lib.mkDefault "Hyprland (uwsm-managed)";
+          user.default = lib.mkDefault "yoann";
+
           # Reuse the system XKB layout from the clavier aspect.
           keyboard = {
             inherit (xkb) layout variant options;
@@ -49,6 +57,9 @@ in {
           };
         };
       };
+
+      # Unlock KWallet at login (plasma6 only wires `login`); needs identical passwords.
+      security.pam.services.greetd.kwallet.enable = true;
     };
   };
 }

@@ -43,10 +43,10 @@
         }
       );
   in {
-    # Unlock KWallet at login (plasma6 only wires `login`); needs identical passwords.
-    security.pam.services.greetd.kwallet.enable = true;
-
     services.displayManager.noctalia-greeter = {
+      # maria alone logs in here; the feature's default is yoann.
+      passwordless-sync-users = [];
+
       # hide-single-session.patch hides the session selector, which upstream cannot do by option.
       # Replaces the feature's package, so the layout patch is repeated here.
       package = lib.mkForce (inputs.noctalia-greeter.packages.${pkgs.stdenv.hostPlatform.system}.default.overrideAttrs (old: {
