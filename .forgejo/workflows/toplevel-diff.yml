@@ -1,0 +1,39 @@
+name: toplevel-diff
+
+# Compares two refs outside a PR: the heavy evaluation runs on the runner, not on the laptop
+on:
+  workflow_dispatch:
+    inputs:
+      base:
+        description: Base ref (branch, tag or sha)
+        required: true
+        default: main
+      head:
+        description: Head ref (branch, tag or sha; a PR's own ref is not fetched, give its branch)
+        required: true
+
+concurrency:
+  group: ${{ forgejo.workflow }}-${{ forgejo.event.inputs.base }}-${{ forgejo.event.inputs.head }}
+  cancel-in-progress: true
+
+jobs:
+  diff:
+    runs-on: nixos
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Both refs are built from this clone
+          fetch-depth: 0
+
+      - name: Diff toplevels
+        shell: nix shell --inputs-from . nixpkgs#jq nixpkgs#nix-diff nixpkgs#nvd -c bash -eo pipefail {0}
+        env:
+          BASE: ${{ forgejo.event.inputs.base }}
+          HEAD: ${{ forgejo.event.inputs.head }}
+        run: |
+          # Apart from the checked-out one, branches exist as origin/<name> only
+          resolve() { git rev-parse --verify --quiet "$1^{commit}" || git rev-parse --verify "origin/$1^{commit}"; }
+          # Assigned first: under bash -e, a failing $(...) as an argument would not stop the step
+          base_rev=$(resolve "$BASE")
+          head_rev=$(resolve "$HEAD")
+          .forgejo/scripts/toplevel-diff.sh "$base_rev" "$head_rev"
