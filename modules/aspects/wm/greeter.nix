@@ -22,10 +22,6 @@ in {
     }: let
       xkb = config.services.xserver.xkb;
     in {
-      # The greeter user needs the Nordzy cursor installed system-wide when a host selects it.
-      # Kept here, not in the hosts, to preserve systemPackages merge order.
-      environment.systemPackages = lib.optional ((config.services.displayManager.noctalia-greeter.settings.cursor.theme or "") == "Nordzy-cursors") pkgs.nordzy-cursor-theme;
-
       # The flake module only: nixpkgs 26.05 ships no noctalia-greeter module.
       imports = [inputs.noctalia-greeter.nixosModules.default];
 

@@ -9,6 +9,9 @@ _: {
     # Stable, colon-free alias for the Intel iGPU (see the udev rule below).
     igpu = "/dev/dri/igpu-card";
   in {
+    # The greeter user needs the cursor theme installed system-wide.
+    environment.systemPackages = [pkgs.nordzy-cursor-theme];
+
     services.displayManager.noctalia-greeter = {
       settings = {
         session = {
