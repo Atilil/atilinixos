@@ -7,6 +7,7 @@ the repo from `git remote`.
 ## Conventions
 
 - **Create**: `tea issues create --title "..." --description "..." [--labels a,b]`. Heredoc for multi-line bodies.
+- **Check after create**: read the issue back (`tea issues <n>`) and confirm title and body match before creating the next one. A batch once shifted every body one slot.
 - **Read**: `tea issues <n> --comments` (`--output json` for parsing).
 - **List**: `tea issues list --state open --fields index,title,labels,assignees --output json`, filter with `--labels`.
 - **Parent/child**: Forgejo has no sub-issues. Put `Part of #<parent>` at the top of the child body and add the child to a task list in the parent body.
