@@ -9,21 +9,17 @@ _: {
     # Stable, colon-free alias for the Intel iGPU (see the udev rule below).
     igpu = "/dev/dri/igpu-card";
   in {
-    services.displayManager.noctalia-greeter = {
-      # Let yoann push the Noctalia wallpaper/palette/font to the greeter
-      # (sync.toml) through polkit without a password prompt.
-      passwordless-sync-users = ["yoann"];
+    # The greeter user needs the cursor theme installed system-wide.
+    environment.systemPackages = [pkgs.nordzy-cursor-theme];
 
+    services.displayManager.noctalia-greeter = {
       settings = {
         session = {
-          default = "Hyprland (uwsm-managed)";
           users = {
             yoann = "Hyprland (uwsm-managed)";
             audrey = "Plasma (Wayland)";
           };
         };
-
-        user.default = "yoann";
 
         output = {
           name = "DP-1";
@@ -52,9 +48,6 @@ _: {
       '';
     };
 
-    security.pam.services.greetd = {
-      fprintAuth = false;
-      kwallet.enable = true;
-    };
+    security.pam.services.greetd.fprintAuth = false;
   };
 }

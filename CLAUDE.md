@@ -73,6 +73,9 @@ Vocabulaire : `GLOSSARY.md` (aspect, feature, bundle, group, host, machine facts
   (ex. un nombre nu désigne un espace *nommé*, les positions s'écrivent `--index N`).
 - **DisplayLink D6000** : module `evdi` + paquet + `systemd.services.dlm.wantedBy`. Rester en profil CPU `balanced`.
 - **SSH** : off sur le laptop ; on sur l'ideapad (`remote-access`).
+- **Greeter** : l'aspect `greeter` porte les défauts (session Hyprland, user yoann, KWallet) en `mkDefault`, les hosts
+  ne gardent que leurs écarts. Patchs en plus : `greeter.extraPatches` (ideapad), appliqués après `layout-user-session`.
+  Le host qui choisit un curseur installe son paquet (`systemPackages`).
 - **Réglages Claude Code** : ne pas renseigner `programs.claude-code.settings` ni `context` (HM les figerait en lecture
   seule). Les réglages appellent des commandes du PATH (`claude-hud`) ou `~/.claude/hooks/<script>`, jamais `/nix/store`.
 

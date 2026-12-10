@@ -22,32 +22,47 @@ in {
     }: let
       xkb = config.services.xserver.xkb;
     in {
-      # The greeter user needs the Nordzy cursor installed system-wide when a host selects it.
-      # Kept here, not in the hosts, to preserve systemPackages merge order.
-      environment.systemPackages = lib.optional ((config.services.displayManager.noctalia-greeter.settings.cursor.theme or "") == "Nordzy-cursors") pkgs.nordzy-cursor-theme;
+      options.greeter.extraPatches = lib.mkOption {
+        type = lib.types.listOf lib.types.path;
+        default = [];
+        description = "Patches a host appends to the greeter, applied after the feature's own.";
+      };
 
       # The flake module only: nixpkgs 26.05 ships no noctalia-greeter module.
       imports = [inputs.noctalia-greeter.nixosModules.default];
 
-      services.displayManager.noctalia-greeter = {
-        enable = true;
+      config = {
+        services.displayManager.noctalia-greeter = {
+          enable = true;
 
-        # Adds a keyboard layout indicator and per-user sessions ([session.users]).
-        package = patchedGreeter pkgs [./greeter/layout-user-session.patch];
+          # Adds a keyboard layout indicator and per-user sessions ([session.users]).
+          package = patchedGreeter pkgs ([./greeter/layout-user-session.patch] ++ config.greeter.extraPatches);
 
-        settings = {
-          # Reuse the system XKB layout from the clavier aspect.
-          keyboard = {
-            inherit (xkb) layout variant options;
-            numlock = true;
-          };
-          appearance = {
-            hide_logo = true;
-          };
-          clock = {
-            enabled = true;
+          # Lets yoann push the Noctalia wallpaper/palette/font to the greeter (sync.toml)
+          # through polkit without a password prompt. Defaults for the yoann-centric hosts;
+          # a host with another login model overrides them.
+          passwordless-sync-users = lib.mkDefault ["yoann"];
+
+          settings = {
+            session.default = lib.mkDefault "Hyprland (uwsm-managed)";
+            user.default = lib.mkDefault "yoann";
+
+            # Reuse the system XKB layout from the clavier aspect.
+            keyboard = {
+              inherit (xkb) layout variant options;
+              numlock = true;
+            };
+            appearance = {
+              hide_logo = true;
+            };
+            clock = {
+              enabled = true;
+            };
           };
         };
+
+        # Unlock KWallet at login (plasma6 only wires `login`); needs identical passwords.
+        security.pam.services.greetd.kwallet.enable = true;
       };
     };
   };
