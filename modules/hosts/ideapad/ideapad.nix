@@ -9,6 +9,7 @@
       aspects.power
       aspects.clavier
       aspects.greeter
+      aspects.remote-access
       aspects.vpn
     ];
 
