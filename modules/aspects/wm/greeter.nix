@@ -44,7 +44,7 @@ in {
           passwordless-sync-users = lib.mkDefault ["yoann"];
 
           settings = {
-            session.default = lib.mkDefault "Hyprland (uwsm-managed)";
+            session.default = lib.mkDefault "Umbriel";
             user.default = lib.mkDefault "yoann";
 
             # Reuse the system XKB layout from the clavier aspect.

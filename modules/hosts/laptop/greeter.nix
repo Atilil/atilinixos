@@ -16,7 +16,7 @@ _: {
       settings = {
         session = {
           users = {
-            yoann = "Hyprland (uwsm-managed)";
+            yoann = "Umbriel";
             audrey = "Plasma (Wayland)";
           };
         };

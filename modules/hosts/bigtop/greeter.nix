@@ -7,7 +7,7 @@ _: {
       settings = {
         session = {
           users = {
-            yoann = "Hyprland (uwsm-managed)";
+            yoann = "Umbriel";
           };
         };
         cursor = {
