@@ -20,9 +20,8 @@ alejandra --exclude $NH_OS_FLAKE/flake.nix $NH_OS_FLAKE   # devshell ; --exclude
 `modules/` est chargé par import-tree ; l'arborescence se lit avec `ls`. Ce qu'elle ne dit pas :
 
 - `nix/den/den.nix` : stateVersion, hosts (fleet), includes universels. `nix/den/machine.nix` : faits matériels
-  (`machine.screen`, `machine.outputs`), lus via `osConfig`.
-- `hosts/bigtop/` : `bigtop.nix` = `base.nix` (matériel, boot, fs, nvidia) + `desktop.nix` (session graphique) ;
-  `ai.nix` = host `bigtop-ai`, spécialisation headless (voir Gotchas).
+  (`machine.screen`, `machine.outputs`), lus via `osConfig`. `nix/den/user-info.nix` : schéma `user-info` (identité du user).
+- `hosts/bigtop/` : un seul aspect `bigtop` ; `bigtop.nix` (matériel, boot, nvidia, session graphique) + `file-system.nix`.
 - `aspects/<catégorie>/` : un aspect par fichier, nommé comme le fichier (sauf bundles, voir Conventions).
   `wm/umbriel/` inclut desktop-theme, luciole et noctalia.
 - `users/<user>/<user>.nix` : includes, compte, userInfo ; un fichier par sujet à côté. Seulement ce qui est propre
@@ -48,7 +47,7 @@ Vocabulaire : `GLOSSARY.md` (aspect, feature, bundle, group, host, machine facts
   tout autre réglage propre à un host dans `hosts/<host>/`. Un fichier de feature ne définit jamais `den.aspects.<host>`.
 - **Catégories** (par domaine, pas par classe) : `system/` = utile sans session graphique ; `wm/` = ce que la session
   graphique demande (greeter, clavier, thème, file-manager) ; `apps/` = programmes lancés par l'user ;
-  `shell/`, `dev/`, `ai/` = bundles (`llm` reste dans `ai/`).
+  `shell/`, `dev/`, `ai/` = bundles.
 - `nix/` : plomberie flake et den, y compris les aspects qui branchent un framework (`sops`, `home-manager`)
   et les schémas d'options (`machine.nix`).
 - `flake-file.inputs.<x>` : déclaré dans l'aspect qui consomme `<x>`, pas centralisé.
@@ -73,15 +72,9 @@ Vocabulaire : `GLOSSARY.md` (aspect, feature, bundle, group, host, machine facts
 - **Umbriel suit la branche `cachix`**, sans release : un bump du lock peut changer l'interface
   (ex. un nombre nu désigne un espace *nommé*, les positions s'écrivent `--index N`).
 - **DisplayLink D6000** : module `evdi` + paquet + `systemd.services.dlm.wantedBy`. Rester en profil CPU `balanced`.
-- **SSH** : off sur le laptop ; on sur l'ideapad (`remote-access`) et dans la spécialisation `ai` de bigtop (`ssh`).
+- **SSH** : off sur le laptop ; on sur l'ideapad (`remote-access`).
 - **Réglages Claude Code** : ne pas renseigner `programs.claude-code.settings` ni `context` (HM les figerait en lecture
   seule). Les réglages appellent des commandes du PATH (`claude-hud`) ou `~/.claude/hooks/<script>`, jamais `/nix/store`.
-- **Spécialisation `ai` de bigtop** : `mainModule` du host `bigtop-ai` (`hosts/bigtop/ai.nix`), construit depuis
-  `bigtop-base` + `ssh` sans user den (compte yoann déclaré à la main). Partagé → `bigtop-base`, graphique → `bigtop-desktop`.
-  Choix manuel dans systemd-boot (Windows par défaut). Aussi exposé en `nixosConfigurations.bigtop-ai`.
-- **llama-cpp** (aspect `llm`, dans `bigtop-base`) : démarre au boot en mode `ai`, à la main sur le bureau. Clé via
-  `--api-key-file` = `/run/credentials/llama-cpp.service/llm_api_key` en dur (le module échappe `%` et `$`).
-  `/v1/models`, `/health` et l'UI sont publics : tester l'auth sur `POST /v1/chat/completions` (401 sans clé).
 
 ## Sources
 
