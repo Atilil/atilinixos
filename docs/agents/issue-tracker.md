@@ -39,3 +39,8 @@ Used by `/wayfinder`. The **map** is a single issue with **child** issues as tic
 - **Frontier**: open children of the map, minus those with an open blocker or an assignee; first in map order wins.
 - **Claim**: `tea issues edit <n> --add-assignees yoann`, the session's first write.
 - **Resolve**: `tea comment <n> "<answer>"`, `tea issues close <n>`, then append a gist + link to the map's Decisions-so-far.
+
+## Pull requests
+
+- **Edit body**: `tea pulls edit <n> --description "$(cat body.md)"`.
+- **Read review comments**: `tea api /repos/yoann/NixOS/pulls/<n>/reviews`, then `tea api /repos/yoann/NixOS/pulls/<n>/reviews/<id>/comments` for each review.
