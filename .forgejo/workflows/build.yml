@@ -28,18 +28,17 @@ jobs:
       # Also fails on a stale flake.nix (flake-file's check-flake-file)
       - run: nix flake check --print-build-logs
 
-  #INFO: Keep HOSTS in sync with `fleet` (modules/nix/den/den.nix)
   build:
     needs: check
     runs-on: nixos
-    env:
-      HOSTS: laptop ideapad bigtop
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Build hosts
+        # Assigned first: under bash -e, a failing $(...) in the for list would build nothing and pass
         run: |
-          for host in $HOSTS; do
+          hosts=$(nix eval --raw .#nixosConfigurations --apply 'c: toString (builtins.attrNames c)')
+          for host in $hosts; do
             echo "::group::$host"
             nix build --print-build-logs --no-link \
               ".#nixosConfigurations.$host.config.system.build.toplevel"

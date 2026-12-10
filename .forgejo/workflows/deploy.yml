@@ -15,13 +15,18 @@ jobs:
   deploy:
     runs-on: nixos
     env:
-      HOSTS: laptop ideapad bigtop
       GCROOT_DIR: /home/runner/gcroots/deploy
       KEEP: 3
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
+
+      # Names only: attrNames does not evaluate the configurations
+      - name: List hosts
+        run: |
+          hosts=$(nix eval --raw .#nixosConfigurations --apply 'c: toString (builtins.attrNames c)')
+          echo "HOSTS=$hosts" >>"$FORGEJO_ENV"
 
       # A gcroot keeps each build in mouse's store, which Harmonia serves to the hosts.
       - name: Build hosts
