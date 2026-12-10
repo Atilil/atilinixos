@@ -7,7 +7,6 @@
       aspects.security
       aspects.docker
       aspects.packages
-      aspects.shell
       aspects.audio
       aspects.bluetooth
       aspects.power

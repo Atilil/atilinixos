@@ -15,10 +15,7 @@
       aspects.greeter
       aspects.clavier
       aspects.file-manager
-      aspects.hyprland
-      aspects.plasma
       aspects.gaming
-      aspects.shell
     ];
 
     os = {
