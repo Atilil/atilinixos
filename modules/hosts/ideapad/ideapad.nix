@@ -59,17 +59,30 @@
         ["d /data/maria 0700 maria users -"]
         ++ map (d: "d /data/maria/${d} 0755 maria users -") dataDirs;
 
-      # Snapshots of /data against accidental deletion (not a backup: same disk).
-      # Restore as root: snapper -c data list; cp -a /data/.snapshots/<n>/snapshot/maria/... /data/maria/...
-      services.snapper.configs.data = {
-        SUBVOLUME = "/data";
-        TIMELINE_CREATE = true;
-        TIMELINE_CLEANUP = true;
-        TIMELINE_LIMIT_HOURLY = 24;
-        TIMELINE_LIMIT_DAILY = 7;
-        TIMELINE_LIMIT_WEEKLY = 4;
-        TIMELINE_LIMIT_MONTHLY = 6;
-        TIMELINE_LIMIT_YEARLY = 0;
+      services = {
+        xserver.xkb.layout = "fr";
+
+        # Snapshots of /data against accidental deletion (not a backup: same disk).
+        # Restore as root: snapper -c data list; cp -a /data/.snapshots/<n>/snapshot/maria/... /data/maria/...
+        snapper.configs.data = {
+          SUBVOLUME = "/data";
+          TIMELINE_CREATE = true;
+          TIMELINE_CLEANUP = true;
+          TIMELINE_LIMIT_HOURLY = 24;
+          TIMELINE_LIMIT_DAILY = 7;
+          TIMELINE_LIMIT_WEEKLY = 4;
+          TIMELINE_LIMIT_MONTHLY = 6;
+          TIMELINE_LIMIT_YEARLY = 0;
+        };
+
+        # Hide tuned's GUI launcher (no option: strip its .desktop file).
+        tuned.package = pkgs.tuned.overrideAttrs (old: {
+          postFixup =
+            (old.postFixup or "")
+            + ''
+              rm -f $out/share/applications/tuned-gui.desktop
+            '';
+        });
       };
 
       networking.firewall.enable = true;
@@ -89,15 +102,6 @@
 
       # No NixOS manual launcher in the menu.
       documentation.nixos.enable = false;
-
-      # Hide tuned's GUI launcher (no option: strip its .desktop file).
-      services.tuned.package = pkgs.tuned.overrideAttrs (old: {
-        postFixup =
-          (old.postFixup or "")
-          + ''
-            rm -f $out/share/applications/tuned-gui.desktop
-          '';
-      });
 
       # Explicit: 8 GB RAM relies on zram.
       zramSwap.enable = true;
