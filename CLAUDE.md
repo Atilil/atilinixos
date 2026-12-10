@@ -42,7 +42,8 @@ Vocabulaire : `GLOSSARY.md` (aspect, feature, bundle, group, host, machine facts
   (un fichier par outil contribue au même aspect, pris en entier). Les multi-fichiers (`hyprland/`, `nvf/`,
   `noctalia/`, `kitty/`) contribuent tous au même aspect, pas à des sous-aspects.
 - **Où inclure** : un aspect s'inclut à un seul endroit. `os` seul → host ; contient du `homeManager` → user
-  (sa partie `os` remonte au host via `user-aspects`).
+  (sa partie `os` remonte au host via `user-aspects`). Inclus par un host, son `homeManager` est perdu sans erreur
+  (ADR 0003) ; `nix flake check` (check `no-hm-in-host`) le signale.
 - **Valeurs par host** (ADR 0001) : faits matériels via `machine.*` (déclarés par le host, lus par la feature) ;
   tout autre réglage propre à un host dans `hosts/<host>/`. Un fichier de feature ne définit jamais `den.aspects.<host>`.
 - **Catégories** (par domaine, pas par classe) : `system/` = utile sans session graphique ; `wm/` = ce que la session
@@ -86,6 +87,7 @@ Vocabulaire : `GLOSSARY.md` (aspect, feature, bundle, group, host, machine facts
 
 Options HM : `home-manager-options.extranix.com` ou le MCP `mcp-nixos` (`source: "home-manager"`) ;
 search.nixos.org ne les contient pas.
+Source den : `nix flake prefetch github:denful/den/<rev du flake.lock>` (chemin du store à lire).
 
 ## Agent skills
 
