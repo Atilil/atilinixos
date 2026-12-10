@@ -21,10 +21,10 @@ alejandra --exclude $NH_OS_FLAKE/flake.nix $NH_OS_FLAKE   # devshell ; --exclude
 
 - `nix/den/den.nix` : stateVersion, hosts (fleet), includes universels. `nix/den/machine.nix` : faits matériels
   (`machine.screen`, `machine.outputs`), lus via `osConfig`. `nix/den/user-info.nix` : schéma `user-info` (identité du user).
-- `hosts/bigtop/` : un seul aspect `bigtop` ; `bigtop.nix` (matériel, boot, nvidia, session graphique) + `file-system.nix`.
+- `hosts/<host>/` : un seul aspect host, `<host>.nix` + un fichier par sujet qui y contribue (`file-system.nix`, `greeter.nix`…).
 - `aspects/<catégorie>/` : un aspect par fichier, nommé comme le fichier (sauf bundles, voir Conventions).
   `wm/umbriel/` inclut desktop-theme, luciole et noctalia.
-- `users/<user>/<user>.nix` : includes, compte, userInfo ; un fichier par sujet à côté. Seulement ce qui est propre
+- `users/<user>/<user>.nix` : includes, compte, user-info ; un fichier par sujet à côté. Seulement ce qui est propre
   au user ; un aspect commun à tous va dans `aspects/` ou `nix/den/`.
 - `users/yoann/claude/` : Nix seulement pour le paquet (tokens), lsp, statusline et `files.nix` (liens hors store).
   Tout le reste est modifiable à chaud sans rebuild : settings.json, CLAUDE.md, skills/, agents/, hooks/,

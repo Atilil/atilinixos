@@ -37,10 +37,6 @@ _Avoid_: machine, computer, node
 Hardware facts a host declares (screens, outputs) so that features can adapt without knowing which host they run on.
 _Avoid_: hardware config
 
-**Specialisation**:
-An alternative boot entry of a host that runs a different system on the same hardware.
-_Avoid_: mode, profile
-
 **User**:
 A person with an account on one or more hosts; their aspect carries their own choices and preferences.
 _Avoid_: account, home
