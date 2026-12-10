@@ -4,6 +4,7 @@
       aspects.plasma
       aspects.plasma-rice
       aspects.plasma-layout
+      aspects.remote-access
       aspects.bitwarden
       aspects.thunderbird
       aspects.whatsapp
