@@ -6,7 +6,7 @@ _: {
       pkgs,
       ...
     }: let
-      forgeSigningKey = config.userInfo.publicKeys.forgejo;
+      forgeSigningKey = config.user-info.publicKeys.forgejo;
 
       allowedSigners = "${config.xdg.configHome}/git/allowed_signers";
       dispatchToRepo = {
@@ -60,7 +60,7 @@ _: {
       ];
 
       xdg.configFile."git/allowed_signers".text = ''
-        ${config.userInfo.emails.primary} namespaces="git" ${forgeSigningKey}
+        ${config.user-info.emails.primary} namespaces="git" ${forgeSigningKey}
       '';
 
       programs = {
@@ -185,8 +185,8 @@ _: {
             }}
           '';
           settings = {
-            user.name = config.userInfo.names.gitName;
-            user.email = config.userInfo.emails.primary;
+            user.name = config.user-info.names.gitName;
+            user.email = config.user-info.emails.primary;
             init.defaultBranch = "main";
             pull.rebase = true;
             rerere.enabled = true;

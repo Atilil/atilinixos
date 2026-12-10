@@ -32,7 +32,7 @@ in {
       openssh.authorizedKeys.keys = [adminSshKey];
     };
 
-    homeManager.userInfo = {
+    homeManager.user-info = {
       realName = "Yoann Mathon";
       names = {
         gitName = "Atilili";

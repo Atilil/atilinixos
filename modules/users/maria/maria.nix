@@ -19,6 +19,6 @@
       description = "Maria";
       extraGroups = ["networkmanager" "wheel"];
     };
-    homeManager.userInfo.realName = "Maria";
+    homeManager.user-info.realName = "Maria";
   };
 }

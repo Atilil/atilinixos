@@ -1,5 +1,5 @@
 _: {
-  den.aspects.userDirs.homeManager = {config, ...}: {
+  den.aspects.user-dirs.homeManager = {config, ...}: {
     # NOTE: Force English XDG user dirs uniformly.
     xdg.userDirs = {
       enable = true;

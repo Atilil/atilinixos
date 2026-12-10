@@ -26,18 +26,18 @@ _: {
     accounts.email.accounts = {
       "yoann" =
         mkMailcow {
-          realName = config.userInfo.realName;
-          address = config.userInfo.emails.primary;
+          realName = config.user-info.realName;
+          address = config.user-info.emails.primary;
           primary = true;
         }
         // {
-          aliases = [config.userInfo.emails.admin];
+          aliases = [config.user-info.emails.admin];
         };
       "fenrisfr" = {
         enable = true;
         thunderbird.enable = true;
         realName = "Fenrisfr";
-        address = config.userInfo.emails.secondary;
+        address = config.user-info.emails.secondary;
         flavor = "gmail.com";
       };
     };
