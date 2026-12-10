@@ -1,6 +1,6 @@
 _: {
   den.aspects.home-manager = {
-    nixos = {pkgs, ...}: {
+    os = {pkgs, ...}: {
       home-manager = {
         useGlobalPkgs = true;
         useUserPackages = true;
