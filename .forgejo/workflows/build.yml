@@ -33,14 +33,112 @@ jobs:
     runs-on: nixos
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Full history: the diff step builds the PR's merge base from this clone
+          fetch-depth: 0
 
       - name: Build hosts
         # Assigned first: under bash -e, a failing $(...) in the for list would build nothing and pass
         run: |
           hosts=$(nix eval --raw .#nixosConfigurations --apply 'c: toString (builtins.attrNames c)')
+          toplevels=$(mktemp -d)
+          echo "TOPLEVELS=$toplevels" >>"$FORGEJO_ENV"
           for host in $hosts; do
             echo "::group::$host"
-            nix build --print-build-logs --no-link \
-              ".#nixosConfigurations.$host.config.system.build.toplevel"
+            nix build --print-build-logs --no-link --json \
+              ".#nixosConfigurations.$host.config.system.build.toplevel" >"$toplevels/$host.json"
             echo "::endgroup::"
           done
+
+      # Report only: a diff, a missing base or a failed post must not fail the PR
+      - name: Diff toplevels against the merge base
+        id: diff
+        if: forgejo.event_name == 'pull_request'
+        continue-on-error: true
+        shell: nix shell --inputs-from . nixpkgs#jq nixpkgs#nix-diff nixpkgs#nvd -c bash -eo pipefail {0}
+        env:
+          BASE: ${{ forgejo.event.pull_request.merge_base }}
+          MARKER: "<!-- toplevel-diff -->"
+          # Forgejo sets no limit, but a huge comment is unreadable and slow to render
+          MAX_CHARS: 60000
+        run: |
+          clip() {
+            local out
+            out=$(cat)
+            if ((${#out} > $1)); then printf '%s\n… (tronqué)\n' "${out:0:$1}"; else printf '%s\n' "$out"; fi
+          }
+          flake="git+file://$PWD?rev=$BASE"
+          head_hosts=$(for json in "$TOPLEVELS"/*.json; do basename "$json" .json; done)
+          budget=$((MAX_CHARS / ($(wc -w <<<"$head_hosts") + 1)))
+
+          {
+            echo "$MARKER"
+            # Head sha in the title: a stale comment from a failed run shows its own push
+            echo "### Toplevels de \`$(git rev-parse --short HEAD)\` contre la base \`${BASE:0:7}\`"
+            echo
+            if [[ -z $BASE ]]; then
+              echo "Base de merge absente de l'événement, pas de comparaison."
+              exit 0
+            fi
+            if ! base_hosts=$(nix eval --raw "$flake#nixosConfigurations" --apply 'c: toString (builtins.attrNames c)'); then
+              echo "Échec de l'éval de la base, pas de comparaison."
+              exit 0
+            fi
+            for host in $base_hosts; do
+              [[ -e $TOPLEVELS/$host.json ]] || echo "- **$host** : retiré par la PR"
+            done
+            for host in $head_hosts; do
+              if [[ " $base_hosts " != *" $host "* ]]; then
+                echo "- **$host** : nouveau host"
+                continue
+              fi
+              if ! base_json=$(nix build --no-link --json "$flake#nixosConfigurations.$host.config.system.build.toplevel"); then
+                echo "- **$host** : échec du build de la base"
+                continue
+              fi
+              read -r base_drv base_out < <(jq -r '.[0] | "\(.drvPath) \(.outputs.out)"' <<<"$base_json")
+              read -r head_drv head_out < <(jq -r '.[0] | "\(.drvPath) \(.outputs.out)"' "$TOPLEVELS/$host.json")
+              if [[ $head_drv == "$base_drv" ]]; then
+                echo "- **$host** : identique"
+                continue
+              fi
+              echo "- **$host** : différent"
+              echo
+              echo '```'
+              nvd diff "$base_out" "$head_out" 2>&1 | clip $((budget / 3)) || true
+              echo '```'
+              echo
+              # nix-diff explains a changed drvPath even when nvd sees no package change
+              echo "<details><summary>nix-diff</summary>"
+              echo
+              echo '```'
+              nix-diff "$base_drv" "$head_drv" 2>&1 | clip $((budget / 2)) || true
+              echo '```'
+              echo
+              echo "</details>"
+              echo
+            done
+          } >"$TOPLEVELS/report.md"
+
+      - name: Post the diff on the PR
+        # A partial report would hide hosts; the stale comment's head sha shows it is outdated
+        if: steps.diff.outcome == 'success'
+        continue-on-error: true
+        shell: nix shell --inputs-from . nixpkgs#curl nixpkgs#jq -c bash -eo pipefail {0}
+        env:
+          API: ${{ forgejo.server_url }}/api/v1/repos/${{ forgejo.repository }}
+          PR: ${{ forgejo.event.pull_request.number }}
+          TOKEN: ${{ forgejo.token }}
+          MARKER: "<!-- toplevel-diff -->"
+        run: |
+          # Updated rather than added, so pushes don't stack comments
+          id=$(curl -fsS -H "Authorization: token $TOKEN" "$API/issues/$PR/comments" |
+            jq -r --arg m "$MARKER" 'first(.[] | select(.body | startswith($m)) | .id) // empty')
+          if [[ -n $id ]]; then
+            method=PATCH url="$API/issues/comments/$id"
+          else
+            method=POST url="$API/issues/$PR/comments"
+          fi
+          jq -Rs '{body: .}' "$TOPLEVELS/report.md" |
+            curl -fsS -o /dev/null -X "$method" -H "Authorization: token $TOKEN" \
+              -H 'Content-Type: application/json' -d @- "$url"
