@@ -62,7 +62,7 @@ _: {
 
         workspace = {
           # Parts set one by one: a lookAndFeel would override the window decoration.
-          colorScheme = "BreezeDark"; # the greeter follows it (greeter.nix)
+          colorScheme = "BreezeDark"; # the greeter follows it (hosts/ideapad/greeter.nix)
           theme = "breeze-dark";
           iconTheme = "breeze-dark";
           widgetStyle = "Klassy";
