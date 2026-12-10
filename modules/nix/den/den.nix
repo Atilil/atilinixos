@@ -69,8 +69,8 @@ in {
       user.includes = with den; [
         batteries.define-user
         aspects.browser
-        aspects.userDirs
-        aspects.userInfo
+        aspects.user-dirs
+        aspects.user-info
       ];
     };
 

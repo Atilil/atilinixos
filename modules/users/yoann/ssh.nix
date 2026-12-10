@@ -4,10 +4,10 @@ _: {
 
     # OpenSSH reads the public file to pick which key to ask the agent for
     home.file = {
-      ".ssh/forgejo.pub".text = "${config.userInfo.publicKeys.forgejo}";
-      ".ssh/gitlab.pub".text = "${config.userInfo.publicKeys.gitlab}";
-      ".ssh/macopla.pub".text = "${config.userInfo.publicKeys.macopla}";
-      ".ssh/macopla_root.pub".text = "${config.userInfo.publicKeys.macopla_root}";
+      ".ssh/forgejo.pub".text = "${config.user-info.publicKeys.forgejo}";
+      ".ssh/gitlab.pub".text = "${config.user-info.publicKeys.gitlab}";
+      ".ssh/macopla.pub".text = "${config.user-info.publicKeys.macopla}";
+      ".ssh/macopla_root.pub".text = "${config.user-info.publicKeys.macopla_root}";
       # Declarative host keys for the family fleet (ideapad = maria's laptop, via VPN).
       ".ssh/known_hosts_fleet".text = ''ideapad.macopla.home,10.86.99.7 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPwBPXsY40GDffLh3UKf/LE6arCB/YeQ64fWox5+Hjzs'';
     };

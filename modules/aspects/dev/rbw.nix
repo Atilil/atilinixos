@@ -24,7 +24,7 @@ _: {
     programs.rbw = {
       enable = true;
       settings = {
-        email = config.userInfo.emails.primary;
+        email = config.user-info.emails.primary;
         sso_id = "vaultwarden";
         base_url = "https://vault.macopla.com/";
         pinentry = rbwPinentryKeyring;

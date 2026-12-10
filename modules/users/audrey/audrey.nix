@@ -21,7 +21,7 @@
     };
     homeManager = {
       programs.plasma.input.keyboard.layouts = [{layout = "fr";}];
-      userInfo = {
+      user-info = {
         realName = "Audrey";
         emails = {
           primary = "audrey" + "@" + "macopla.com";

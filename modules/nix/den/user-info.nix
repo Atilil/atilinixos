@@ -1,7 +1,7 @@
 {lib, ...}: {
-  den.aspects.userInfo = {
+  den.aspects.user-info = {
     homeManager = _: {
-      options.userInfo = {
+      options.user-info = {
         realName = lib.mkOption {
           type = lib.types.str;
           description = "Real user Name";
