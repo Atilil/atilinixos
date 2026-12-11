@@ -1,0 +1,27 @@
+new_tab [Watchsync]
+layout splits
+enabled_layouts splits,stack
+cd /home/yoann/Projets/jellyfin/watchsync/
+
+launch --var=IS_NVIM=1 --title=watchsync-nvim kitten run-shell direnv exec . nvim
+focus_matching_window title:watchsync-nvim
+
+# Claude tab
+new_tab [Claude]
+layout splits
+enabled_layouts splits,stack
+cd /home/yoann/Projets/jellyfin/watchsync/
+
+launch --title=watchsync-lazygit kitten run-shell direnv exec . claude --continue
+
+# Git tab
+new_tab [Lazygit]
+cd /home/yoann/Projets/jellyfin/watchsync/
+
+launch --title=watchsync-lazygit kitten run-shell direnv exec . lazygit
+
+# GH Dash
+new_tab [GH-Dash]
+cd /home/yoann/Projets/jellyfin/watchsync/
+
+launch --title=watchsync-gh-dash kitten run-shell direnv exec . gh-dash

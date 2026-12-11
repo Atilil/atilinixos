@@ -144,5 +144,6 @@
   "idleCompaction": false,
   "autoContinueAtUsageLimit": false,
   "remoteControlAtStartup": true,
-  "agentPushNotifEnabled": false
+  "agentPushNotifEnabled": false,
+  "voiceEnabled": true
 }

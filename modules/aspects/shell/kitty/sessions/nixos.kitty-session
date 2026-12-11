@@ -4,23 +4,20 @@ enabled_layouts splits,stack
 cd /home/yoann/Projets/nixos
 
 launch --var=IS_NVIM=1 --title=nixos-nvim kitten run-shell direnv exec . nvim
-
-launch --location=vsplit --bias=30 kitten run-shell direnv exec . claude --continue
-
 focus_matching_window title:nixos-nvim
-
 launch --location=hsplit --bias=20
-
 focus_matching_window title:nixos-nvim
 
-# Git tab (not focused: the first tab stays active)
+# Claude tab
+new_tab [Claude]
+layout splits
+enabled_layouts splits,stack
+cd /home/yoann/Projets/nixos
+
+launch --title=nixos-lazygit kitten run-shell direnv exec . claude --continue
+
+# Git tab
 new_tab [Lazygit]
 cd /home/yoann/Projets/nixos
 
 launch --title=nixos-lazygit kitten run-shell direnv exec . lazygit
-
-# File manager tab (not focused)
-new_tab [Yazi]
-cd /home/yoann/Projets/nixos
-
-launch --title=nixos-yazi kitten run-shell direnv exec . yazi

@@ -1,0 +1,27 @@
+new_tab [Jellytag]
+layout splits
+enabled_layouts splits,stack
+cd /home/yoann/Projets/jellyfin/jellytag/
+
+launch --var=IS_NVIM=1 --title=jellytag-nvim kitten run-shell direnv exec . nvim
+focus_matching_window title:jellytag-nvim
+
+# Claude tab
+new_tab [Claude]
+layout splits
+enabled_layouts splits,stack
+cd /home/yoann/Projets/jellyfin/jellytag/
+
+launch --title=jellytag-lazygit kitten run-shell direnv exec . claude --continue
+
+# Git tab
+new_tab [Lazygit]
+cd /home/yoann/Projets/jellyfin/jellytag/
+
+launch --title=jellytag-lazygit kitten run-shell direnv exec . lazygit
+
+# GH Dash
+new_tab [GH-Dash]
+cd /home/yoann/Projets/jellyfin/jellytag/
+
+launch --title=jellytag-gh-dash kitten run-shell direnv exec . gh-dash
