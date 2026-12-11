@@ -20,16 +20,8 @@ jobs:
           key: pre-commit-${{ hashFiles('.pre-commit-config.yaml') }}
       - run: nix develop -c pre-commit run --all-files --show-diff-on-failure
 
-  #INFO: Eval + build checks only (not the systems). No --no-build: it forbids IFD, and the claude-code HM module reads fetched plugin dirs at eval time
-  check:
-    runs-on: nixos
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # Also fails on a stale flake.nix (flake-file's check-flake-file)
-      - run: nix flake check --print-build-logs
-
+  # One job, one host eval: the drvPaths feed the build then the diff
   build:
-    needs: check
     runs-on: nixos
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -37,16 +29,28 @@ jobs:
           # Full history: the diff step builds the PR's merge base from this clone
           fetch-depth: 0
 
-      - name: Build hosts
-        # Assigned first: under bash -e, a failing $(...) in the for list would build nothing and pass
+      # Not nix flake check, which evaluates every host again; output schema is not validated.
+      # check-flake-file fails on a stale flake.nix.
+      - name: Build flake checks
         run: |
-          hosts=$(nix eval --raw .#nixosConfigurations --apply 'c: toString (builtins.attrNames c)')
-          for host in $hosts; do
+          system=$(nix eval --raw --impure --expr builtins.currentSystem)
+          checks=$(nix eval --raw ".#checks.$system" --apply 'c: toString (builtins.attrNames c)')
+          read -ra checks <<<"$checks"
+          nix build --print-build-logs --no-link "${checks[@]/#/.#checks.$system.}"
+
+      # "host drvPath" lines, reused by the diff so the head is not evaluated again
+      - name: Evaluate hosts
+        run: |
+          nix eval --raw .#nixosConfigurations --apply 'c: builtins.concatStringsSep "" (map
+            (h: "${h} ${c.${h}.config.system.build.toplevel.drvPath}\n") (builtins.attrNames c))' >toplevels.txt
+
+      - name: Build hosts
+        run: |
+          while read -r host drv; do
             echo "::group::$host"
-            nix build --print-build-logs --no-link \
-              ".#nixosConfigurations.$host.config.system.build.toplevel"
+            nix build --print-build-logs --no-link "$drv^*"
             echo "::endgroup::"
-          done
+          done <toplevels.txt
 
       # Report only: a diff, a missing base or a failed post must not fail the PR
       - name: Diff toplevels against the merge base
@@ -56,7 +60,7 @@ jobs:
         shell: nix shell --inputs-from . nixpkgs#jq nixpkgs#nix-diff nixpkgs#nvd -c bash -eo pipefail {0}
         env:
           BASE: ${{ forgejo.event.pull_request.merge_base }}
-        run: .forgejo/scripts/toplevel-diff.sh "$BASE" "$(git rev-parse HEAD)" >toplevel-diff.md
+        run: .forgejo/scripts/toplevel-diff.sh "$BASE" "$(git rev-parse HEAD)" toplevels.txt >toplevel-diff.md
 
       - name: Post the diff on the PR
         # A partial report would hide hosts; the stale comment's head sha shows it is outdated

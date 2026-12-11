@@ -40,3 +40,17 @@ _Avoid_: hardware config
 **User**:
 A person with an account on one or more hosts; their aspect carries their own choices and preferences.
 _Avoid_: account, home
+
+## Delivery
+
+**Toplevel**:
+The complete built system of one host: the unit the CI builds, compares and hands to the host.
+_Avoid_: system build, closure
+
+**Nix-free change**:
+A change that touches no file the flake reads, so no host can be affected.
+_Avoid_: docs-only change, trivial change
+
+**Toplevel-neutral change**:
+A change the flake reads that leaves every host's toplevel identical.
+_Avoid_: no-op change, useless build

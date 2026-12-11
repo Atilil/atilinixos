@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 # Markdown report comparing each host's toplevel between two commits of this clone.
-# Usage: toplevel-diff.sh <base-rev> <head-rev> (needs jq, nvd, nix-diff)
+# Usage: toplevel-diff.sh <base-rev> <head-rev> [head-toplevels] (needs jq, nvd, nix-diff)
+# head-toplevels: "host drvPath" lines already evaluated from head-rev, so head is not evaluated again.
 set -eo pipefail
 
 base_rev=$1
 head_rev=$2
+head_toplevels_file=$3
 # Forgejo sets no comment limit, but a huge report is unreadable and slow to render
 max_chars=60000
 
@@ -20,8 +22,27 @@ hosts_of() {
 
 # Prints "drvPath outPath"
 toplevel() {
-  nix build --no-link --json "git+file://$PWD?rev=$1#nixosConfigurations.$2.config.system.build.toplevel" |
-    jq -r '.[0] | "\(.drvPath) \(.outputs.out)"'
+  nix build --no-link --json "$1" | jq -r '.[0] | "\(.drvPath) \(.outputs.out)"'
+}
+
+toplevel_ref() {
+  echo "git+file://$PWD?rev=$1#nixosConfigurations.$2.config.system.build.toplevel"
+}
+
+list_head_hosts() {
+  if [[ -n $head_toplevels_file ]]; then
+    cut -d' ' -f1 "$head_toplevels_file" | tr '\n' ' '
+  else
+    hosts_of "$head_rev"
+  fi
+}
+
+head_ref() {
+  if [[ -n $head_toplevels_file ]]; then
+    awk -v h="$1" '$1 == h { print $2 "^*" }' "$head_toplevels_file"
+  else
+    toplevel_ref "$head_rev" "$1"
+  fi
 }
 
 # Head sha in the title: a stale PR comment from a failed run shows its own push
@@ -31,7 +52,7 @@ if [[ -z $base_rev ]]; then
   echo "Base absente, pas de comparaison."
   exit 0
 fi
-if ! base_hosts=$(hosts_of "$base_rev") || ! head_hosts=$(hosts_of "$head_rev"); then
+if ! base_hosts=$(hosts_of "$base_rev") || ! head_hosts=$(list_head_hosts); then
   echo "Échec de l'éval des hosts, pas de comparaison."
   exit 0
 fi
@@ -45,11 +66,11 @@ for host in $head_hosts; do
     echo "- **$host** : nouveau host"
     continue
   fi
-  if ! base_toplevel=$(toplevel "$base_rev" "$host"); then
+  if ! base_toplevel=$(toplevel "$(toplevel_ref "$base_rev" "$host")"); then
     echo "- **$host** : échec du build de la base"
     continue
   fi
-  if ! head_toplevel=$(toplevel "$head_rev" "$host"); then
+  if ! head_toplevel=$(toplevel "$(head_ref "$host")"); then
     echo "- **$host** : échec du build"
     continue
   fi
