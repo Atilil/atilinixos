@@ -76,6 +76,8 @@ Vocabulaire : `GLOSSARY.md` (aspect, feature, bundle, group, host, machine facts
 - **Umbriel suit la branche `cachix`**, sans release : un bump du lock peut changer l'interface
   (ex. un nombre nu désigne un espace *nommé*, les positions s'écrivent `--index N`).
 - **DisplayLink D6000** : module `evdi` + paquet + `systemd.services.dlm.wantedBy`. Rester en profil CPU `balanced`.
+- **CI** : une PR qui ne touche ni `modules/`, ni `flake.nix`/`flake.lock`, ni `.forgejo/` saute l'éval (`build.yml`,
+  étape `Detect Nix changes`). Un module qui lit un fichier hors de `modules/` doit l'ajouter à `nix_paths`.
 - **SSH** : off sur le laptop ; on sur l'ideapad (`remote-access`).
 - **Greeter** : l'aspect `greeter` porte les défauts (session Hyprland, user yoann, KWallet) en `mkDefault`, les hosts
   ne gardent que leurs écarts. Patchs en plus : `greeter.extraPatches` (ideapad), appliqués après `layout-user-session`.
