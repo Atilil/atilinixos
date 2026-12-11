@@ -30,22 +30,12 @@ jobs:
           fetch-depth: 0
 
       # Skipped in-job, not by paths-ignore: a skipped workflow leaves the required status missing.
-      # When in doubt (no merge base, failed diff, manual run), evaluate.
+      # A manual run has no merge base, so it evaluates.
       - name: Detect Nix changes
         id: changes
         env:
-          EVENT: ${{ forgejo.event_name }}
           BASE: ${{ forgejo.event.pull_request.merge_base }}
-        run: |
-          # Paths the flake reads; a module reading a file outside modules/ must add it here.
-          # .forgejo/ is listed so a CI change tests itself.
-          nix_paths='^(modules/|flake\.nix$|flake\.lock$|\.forgejo/)'
-          nix_changed=true
-          # --no-renames lists both sides, so a file moved out of modules/ still counts
-          if [[ $EVENT == pull_request && -n $BASE ]] && files=$(git diff --name-only --no-renames "$BASE" HEAD); then
-            grep -qE "$nix_paths" <<<"$files" || nix_changed=false
-          fi
-          echo "nix_changed=$nix_changed" | tee -a "$FORGEJO_OUTPUT"
+        run: .forgejo/scripts/nix-changed.sh "$BASE" | tee -a "$FORGEJO_OUTPUT"
 
       # Not nix flake check, which evaluates every host again; output schema is not validated.
       # check-flake-file fails on a stale flake.nix.
@@ -57,12 +47,19 @@ jobs:
           read -ra checks <<<"$checks"
           nix build --print-build-logs --no-link "${checks[@]/#/.#checks.$system.}"
 
-      # "host drvPath" lines, reused by the diff so the head is not evaluated again
+      # "host drvPath" lines, reused by the diff so the head is not evaluated again.
+      # By the attribute path deploy.yml builds, unlike --apply: Nix's eval cache keeps each drvPath
+      # for this commit, so deploy skips the eval after a fast-forward merge.
       - name: Evaluate hosts
         if: steps.changes.outputs.nix_changed == 'true'
+        shell: nix shell --inputs-from . nixpkgs#jq -c bash -eo pipefail {0}
         run: |
-          nix eval --raw .#nixosConfigurations --apply 'c: builtins.concatStringsSep "" (map
-            (h: "${h} ${c.${h}.config.system.build.toplevel.drvPath}\n") (builtins.attrNames c))' >toplevels.txt
+          read -ra hosts <<<"$(nix eval --raw .#nixosConfigurations --apply 'c: toString (builtins.attrNames c)')"
+          toplevels=()
+          for host in "${hosts[@]}"; do toplevels+=(".#nixosConfigurations.$host.config.system.build.toplevel"); done
+          # One process for all hosts; the JSON keeps the order of the arguments
+          nix build --dry-run --json "${toplevels[@]}" |
+            jq -r --args '[$ARGS.positional, .] | transpose[] | "\(.[0]) \(.[1].drvPath)"' "${hosts[@]}" >toplevels.txt
 
       - name: Build hosts
         if: steps.changes.outputs.nix_changed == 'true'

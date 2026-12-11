@@ -21,15 +21,31 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
+          # Full history: the last built commit can be several commits back
+          fetch-depth: 0
+
+      # A Nix-free push leaves every toplevel as is: the last build is still rooted below.
+      # Compared to the last built commit, not the push's previous head, which a cancelled or failed
+      # deploy may have left unbuilt. A manual run always builds.
+      - name: Detect Nix changes
+        id: changes
+        env:
+          EVENT: ${{ forgejo.event_name }}
+        run: |
+          base=
+          if [[ $EVENT == push && -f $GCROOT_DIR/built-rev ]]; then base=$(<"$GCROOT_DIR/built-rev"); fi
+          .forgejo/scripts/nix-changed.sh "$base" | tee -a "$FORGEJO_OUTPUT"
 
       # Names only: attrNames does not evaluate the configurations
       - name: List hosts
+        if: steps.changes.outputs.nix_changed == 'true'
         run: |
           hosts=$(nix eval --raw .#nixosConfigurations --apply 'c: toString (builtins.attrNames c)')
           echo "HOSTS=$hosts" >>"$FORGEJO_ENV"
 
       # A gcroot keeps each build in mouse's store, which Harmonia serves to the hosts.
       - name: Build hosts
+        if: steps.changes.outputs.nix_changed == 'true'
         run: |
           mkdir -p "$GCROOT_DIR"
           for host in $HOSTS; do
@@ -39,8 +55,10 @@ jobs:
               ".#nixosConfigurations.$host.config.system.build.toplevel"
             echo "::endgroup::"
           done
+          git rev-parse HEAD >"$GCROOT_DIR/built-rev"
 
       - name: Keep the last builds only
+        if: steps.changes.outputs.nix_changed == 'true'
         run: |
           for host in $HOSTS; do
             ls -1dt "$GCROOT_DIR/$host-"* 2>/dev/null | tail -n +$((KEEP + 1)) | xargs -r rm -rf
