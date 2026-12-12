@@ -1,26 +1,16 @@
-new_tab [Renovate-config-Homelab]
+new_tab [Homelab-Renovate-config]
 layout splits
 enabled_layouts splits,stack
 cd /home/yoann/Projets/homelab/renovate-config
+launch --var=IS_NVIM=1 --title=homelab-nvim kitten run-shell direnv exec . nvim
+focus_matching_window title:homelab-nvim
 
-launch --var=IS_NVIM=1 --title=renovate-config-homelab-nvim kitten run-shell direnv exec . nvim
+# Claude tab
+new_tab [Claude]
+cd /home/yoann/Projets/homelab/renovate-config
+launch --title=homelab-renovate-config kitten run-shell direnv exec . claude --continue
 
-launch --location=vsplit --bias=30 kitten run-shell direnv exec . claude --continue
-
-focus_matching_window title:renovate-config-homelab-nvim
-
-launch --location=hsplit --bias=20
-
-focus_matching_window title:renovate-config-homelab-nvim
-
-# Git tab (not focused: the first tab stays active)
+# Git tab
 new_tab [Lazygit]
 cd /home/yoann/Projets/homelab/renovate-config
-
-launch --title=renovate-config-homelab-lazygit kitten run-shell direnv exec . lazygit
-
-# File manager tab (not focused)
-new_tab [Yazi]
-cd /home/yoann/Projets/homelab/renovate-config
-
-launch --title=renovate-config-homelab-yazi kitten run-shell direnv exec . yazi
+launch --title=homelab-lazygit kitten run-shell direnv exec . lazygit

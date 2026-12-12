@@ -1,26 +1,16 @@
-new_tab [Opentofu-Homelab]
+new_tab [Homelab-Opentofu]
 layout splits
 enabled_layouts splits,stack
 cd /home/yoann/Projets/homelab/opentofu
+launch --var=IS_NVIM=1 --title=homelab-nvim kitten run-shell direnv exec . nvim
+focus_matching_window title:homelab-nvim
 
-launch --var=IS_NVIM=1 --title=opentofu-homelab-nvim kitten run-shell direnv exec . nvim
+# Claude tab
+new_tab [Claude]
+cd /home/yoann/Projets/homelab/opentofu
+launch --title=homelab-opentofu kitten run-shell direnv exec . claude --continue
 
-launch --location=vsplit --bias=30 kitten run-shell direnv exec . claude --continue
-
-focus_matching_window title:opentofu-homelab-nvim
-
-launch --location=hsplit --bias=20
-
-focus_matching_window title:opentofu-homelab-nvim
-
-# Git tab (not focused: the first tab stays active)
+# Git tab
 new_tab [Lazygit]
 cd /home/yoann/Projets/homelab/opentofu
-
-launch --title=opentofu-homelab-lazygit kitten run-shell direnv exec . lazygit
-
-# File manager tab (not focused)
-new_tab [Yazi]
-cd /home/yoann/Projets/homelab/opentofu
-
-launch --title=opentofu-homelab-yazi kitten run-shell direnv exec . yazi
+launch --title=homelab-lazygit kitten run-shell direnv exec . lazygit

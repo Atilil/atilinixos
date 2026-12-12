@@ -1,26 +1,16 @@
-new_tab [Packer-Homelab]
+new_tab [Homelab-Packer]
 layout splits
 enabled_layouts splits,stack
 cd /home/yoann/Projets/homelab/packer
+launch --var=IS_NVIM=1 --title=homelab-nvim kitten run-shell direnv exec . nvim
+focus_matching_window title:homelab-nvim
 
-launch --var=IS_NVIM=1 --title=packer-homelab-nvim kitten run-shell direnv exec . nvim
+# Claude tab
+new_tab [Claude]
+cd /home/yoann/Projets/homelab/packer
+launch --title=homelab-packer kitten run-shell direnv exec . claude --continue
 
-launch --location=vsplit --bias=30 kitten run-shell direnv exec . claude --continue
-
-focus_matching_window title:packer-homelab-nvim
-
-launch --location=hsplit --bias=20
-
-focus_matching_window title:packer-homelab-nvim
-
-# Git tab (not focused: the first tab stays active)
+# Git tab
 new_tab [Lazygit]
 cd /home/yoann/Projets/homelab/packer
-
-launch --title=packer-homelab-lazygit kitten run-shell direnv exec . lazygit
-
-# File manager tab (not focused)
-new_tab [Yazi]
-cd /home/yoann/Projets/homelab/packer
-
-launch --title=packer-homelab-yazi kitten run-shell direnv exec . yazi
+launch --title=homelab-lazygit kitten run-shell direnv exec . lazygit

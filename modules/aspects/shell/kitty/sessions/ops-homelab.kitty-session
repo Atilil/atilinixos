@@ -1,0 +1,16 @@
+new_tab [Homelab-Ops]
+layout splits
+enabled_layouts splits,stack
+cd /home/yoann/Projets/homelab/ops
+launch --var=IS_NVIM=1 --title=homelab-nvim kitten run-shell direnv exec . nvim
+focus_matching_window title:homelab-nvim
+
+# Claude tab
+new_tab [Claude]
+cd /home/yoann/Projets/homelab/ops
+launch --title=homelab-ops kitten run-shell direnv exec . claude --continue
+
+# Git tab
+new_tab [Lazygit]
+cd /home/yoann/Projets/homelab/ops
+launch --title=homelab-lazygit kitten run-shell direnv exec . lazygit
