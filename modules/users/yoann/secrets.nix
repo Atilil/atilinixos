@@ -10,7 +10,6 @@ _: {
     sops.secrets = {
       github_token_yoann = mkUserSecret "github_token_yoann";
       github_classic_token_yoann = mkUserSecret "github_classic_token_yoann";
-      forgejo_token_yoann = mkUserSecret "forgejo_token_yoann";
     };
   };
 }

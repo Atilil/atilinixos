@@ -44,21 +44,6 @@ _: {
         #   chore(deps): bump pre-commit-hooks
       '';
     in {
-      # Forgejo CLI (no home-manager module); env login overrides ~/.config/tea/config.yml
-      home.packages = [
-        (pkgs.symlinkJoin {
-          name = "tea-forgejo-token";
-          paths = [pkgs.tea];
-          nativeBuildInputs = [pkgs.makeWrapper];
-          postBuild = ''
-            wrapProgram $out/bin/tea \
-              --set GITEA_INSTANCE_URL https://forge.macopla.com \
-              --run 'if [ -r /run/secrets/forgejo_token_yoann ]; then export GITEA_TOKEN="$(cat /run/secrets/forgejo_token_yoann)"; fi'
-          '';
-          inherit (pkgs.tea) meta;
-        })
-      ];
-
       xdg.configFile."git/allowed_signers".text = ''
         ${config.user-info.emails.primary} namespaces="git" ${forgeSigningKey}
       '';
