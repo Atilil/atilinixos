@@ -23,16 +23,13 @@ reads it. A human reads the docs, a model reads the agents.
 This directory is the local root of a multi-repo workspace. `nixos/`,
 `quickdata/`, `corne/` and `jellyfin/` carry their own `CLAUDE.md`; the
 `homelab/` repos have none — their facts live in `README.md`, `docs/` and the
-code (see *How the split works*).
+code (see *Where facts live*).
+
+The `homelab/` infrastructure repos are listed in `homelab/ops/mani.yaml`, the
+source of truth for their paths and remotes.
 
 | Repo | Remote | Contents |
 |---|---|---|
-| `homelab/packer/` | `forge.macopla.com:homelab/packer` | Packer Debian 13 templates for Proxmox VE |
-| `homelab/opentofu/` | `forge.macopla.com:homelab/opentofu` | OpenTofu roots `proxmox/`, `openbao/`, `ovh/`, `lldap/` + modules |
-| `homelab/ansible/` | `forge.macopla.com:homelab/ansible` | Ansible playbooks/roles, also the `homelab.base` collection |
-| `homelab/docker/` | `forge.macopla.com:homelab/docker` | Docker Swarm and compose stacks, deployed by Komodo (GitOps) |
-| `homelab/renovate-config/` | `forge.macopla.com:homelab/renovate-config` | Shared Renovate preset |
-| `homelab/template/` | `forge.macopla.com:homelab/template` | Repository skeleton: Nix dev shell, pre-commit, CI |
 | `homelab/.github/` | `github.com:atilili-homelab/.github` | GitHub organisation profile README |
 | `nixos/` | `forge.macopla.com:yoann/NixOS` | Laptop config: NixOS, Hyprland, home-manager; also deploys this file and the agents |
 | `notes/` | `gitlab.com:atilili/notes` | Obsidian vault (working notes) |
@@ -50,68 +47,35 @@ not meant for reuse), and some to GitLab as a private backup. The former
 `gitlab.com:atilili/homelab` monorepo is retired.
 
 **Operational documentation** — incident runbooks, project kanban,
-troubleshooting notes — lives in `notes/` (Obsidian vault). Query it through
-the **obsidian** agent, never by reading vault files directly.
+troubleshooting notes — lives in `notes/` (Obsidian vault).
 
 ---
 
-## Specialised agents
+## Where facts live
+
+A repository's facts live in that repository: its `CLAUDE.md`, `README.md` and
+`docs/`, then the code itself (machines in `homelab/opentofu/proxmox/*.tfvars`,
+groups in `homelab/ansible/inventory/`, services in
+`homelab/docker/komodo/stacks.toml`). There is no central facts file.
+
+The reason is drift: duplicated facts diverge, and an answer drawn from a stale
+copy is worse than looking the fact up.
+
+---
+
+## Agents
 
 Agents live in `~/.claude/agents/`, linked out of store from
 `nixos/modules/users/yoann/claude/agents/` — edit them there, no rebuild needed.
 
 | Agent | Scope |
 |---|---|
-| **opentofu** | HCL, modules, plan reading, state safety |
-| **ansible** | Playbooks, roles, inventories, idempotency, variable precedence |
-| **swarm** | Compose/stack files, placement, overlay networks, secrets, healthchecks |
-| **packer** | Image templates, provisioner ordering, image hygiene |
-| **nixos** | NixOS/home-manager, flakes, den aspects, SOPS, rebuild safety |
-| **infra-reviewer** | Cross-cutting IaC audit — the seams between two tools |
-| **obsidian** | Obsidian vault: create, read, search, classify, daily log |
 | **factcheck** | One precise verifiable value, against its primary source |
 | **research** | Multi-source research when no single source settles the question |
-
-### How the split works
-
-**An agent carries domain expertise. A repository's `CLAUDE.md` carries that
-repository's facts.**
-
-The infra agents (`opentofu`, `ansible`, `packer`, `swarm`) are deliberately
-generic: they know the tool, not this estate. The estate facts live in the repo
-that owns them, and agents look them up there: the repo's `README.md` and
-`docs/`, then the code itself (machines in `homelab/opentofu/proxmox/*.tfvars`,
-groups in `homelab/ansible/inventory/`, services in
-`homelab/docker/komodo/stacks.toml`). There is no central facts file. The
-`nixos` agent works the same way and reads `nixos/CLAUDE.md` for the module
-layout.
-
-The reason is drift: duplicated facts diverge, and an agent answering from a
-stale copy is worse than one that looks the fact up.
-
-`obsidian` is the exception — the vault *is* its subject, so its structure
-lives in the agent.
-
-### Delegation rule
-
-Delegate to the specialised agent for the domain at hand. Do not handle inline
-a task an agent covers.
-
-| Directory / domain | Agent |
-|---|---|
-| `homelab/opentofu/` | **opentofu** |
-| `homelab/ansible/` | **ansible** |
-| `homelab/docker/` | **swarm** |
-| `homelab/packer/` | **packer** |
-| `nixos/` | **nixos** |
-| Multi-file / multi-tool IaC audit | **infra-reviewer** |
-| `notes/` — Obsidian vault | **obsidian** |
-| A package version or other single verifiable value | **factcheck** |
-| External docs, comparisons, state of the art | **research** |
 
 **factcheck vs research:** one exact value with a primary source → factcheck.
 An open question needing several sources reconciled → research.
 
 ---
 
-**Last updated:** 2026-11-17
+**Last updated:** 2026-12-12

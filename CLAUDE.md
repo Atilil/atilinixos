@@ -2,7 +2,7 @@
 
 Config NixOS de `laptop`, `bigtop` (tour) et `ideapad` (laptop de maria) : Umbriel ou Hyprland
 pour yoann, Plasma pour audrey et maria, home-manager intégré à NixOS. Framework **denful/den**
-(pattern Dendritic : flake-parts + import-tree). Langue : français. Agent : **nixos**.
+(pattern Dendritic : flake-parts + import-tree). Langue : français.
 
 ## Commandes
 
