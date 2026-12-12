@@ -96,7 +96,7 @@ Source den : `nix flake prefetch github:denful/den/<rev du flake.lock>` (chemin 
 
 ### Issue tracker
 
-Issues Forgejo du repo `yoann/NixOS` (forge.macopla.com), via le CLI `tea`. Voir `docs/agents/issue-tracker.md`.
+Issues Forgejo du repo `yoann/NixOS` (forge.macopla.com), via le serveur MCP `forgejo`. Voir `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 
