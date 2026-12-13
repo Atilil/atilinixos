@@ -9,7 +9,7 @@ _: {
         wrapProgram $out/bin/claude \
           --run 'if [ -r /run/secrets/github_classic_token_yoann ]; then export GH_TOKEN="$(cat /run/secrets/github_classic_token_yoann)"; else export GH_TOKEN=secret-missing; fi'
       '';
-      inherit (pkgs.unstable.claude-code) meta;
+      inherit (pkgs.unstable.claude-code) version meta;
     };
     githubMcpWrapper = pkgs.writeShellScript "github-mcp-wrapper" ''
       export GITHUB_PERSONAL_ACCESS_TOKEN="$(cat /run/secrets/github_token_yoann)"

@@ -18,12 +18,12 @@ _: {
           ];
 
           # CTRL-T: file search with bat preview
-          fileWidgetOptions = [
+          fileWidget.options = [
             "--preview 'bat --color=always --style=numbers --line-range=:200 {}'"
           ];
 
           # ALT-C: cd with eza preview
-          changeDirWidgetOptions = [
+          changeDirWidget.options = [
             "--preview 'eza -1 --icons --color=always --group-directories-first {}'"
           ];
         };

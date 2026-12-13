@@ -25,6 +25,7 @@ _: {
     };
 
     home.pointerCursor = {
+      enable = true;
       package = pkgs.nordzy-cursor-theme;
       name = "Nordzy-cursors";
       size = 32;
