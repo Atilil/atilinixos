@@ -62,7 +62,7 @@ Vocabulaire : `GLOSSARY.md` (aspect, feature, bundle, group, host, machine facts
 - **import-tree ne voit que les fichiers git-trackés** : `git add` avant rebuild, sinon le module manque sans erreur.
 - **flake.nix est généré** (flake-file) : ne pas l'éditer.
 - **stateVersion figé à `"25.11"`** (`den.nix`) : ne jamais le modifier.
-- **home-manager** suit la branche nixpkgs (`release-26.05`, `nix/home-manager/flake-parts.nix`). Pas de HM standalone.
+- **home-manager** suit la branche nixpkgs (`release-26.11`, `nix/home-manager/flake-parts.nix`). Pas de HM standalone.
 - **mutableUsers = false** : mots de passe via sops uniquement (`passwd` sans effet).
 - **SOPS** : secrets système (neededForUsers, dont `yoann_password`) dans `nix/sops/` ; tokens API d'un user dans
   `users/<user>/sops/`. Wrapper pour CLI tiers : `symlinkJoin` + `wrapProgram --run 'export VAR="$(cat /run/secrets/<nom>)"'`

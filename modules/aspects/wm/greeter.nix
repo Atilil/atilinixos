@@ -28,7 +28,7 @@ in {
         description = "Patches a host appends to the greeter, applied after the feature's own.";
       };
 
-      # The flake module only: nixpkgs 26.05 ships no noctalia-greeter module.
+      # The flake module disables nixpkgs' own (disabledModules); their options differ.
       imports = [inputs.noctalia-greeter.nixosModules.default];
 
       config = {
