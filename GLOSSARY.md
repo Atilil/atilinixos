@@ -72,3 +72,7 @@ _Avoid_: shim, wrapper, bridge
 **Context**:
 The standing instructions a harness loads into every session, layered by scope: *global* (any directory, kept to language, style and guardrails), *workspace* (`~/Projets`: profile, repo layout), *repo*.
 _Avoid_: memory, prompt, CLAUDE.md
+
+**Memory**:
+What a harness learns and writes on its own from one session to the next, as opposed to context, which a human writes. Each harness keeps its own; it is not part of the agent layer.
+_Avoid_: context, knowledge base
