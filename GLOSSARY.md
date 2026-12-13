@@ -68,3 +68,7 @@ _Avoid_: AI config, Claude config
 **Adapter**:
 What plugs one harness into the agent layer without copying it.
 _Avoid_: shim, wrapper, bridge
+
+**Context**:
+The standing instructions a harness loads into every session, layered by scope: *global* (any directory, kept to language, style and guardrails), *workspace* (`~/Projets`: profile, repo layout), *repo*.
+_Avoid_: memory, prompt, CLAUDE.md
