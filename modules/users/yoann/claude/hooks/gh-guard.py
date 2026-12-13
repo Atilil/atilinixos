@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # PreToolUse(Bash): GH_TOKEN can write (public_repo) but only issue, label and pull request
 # creation writes are allowed, each one confirmed by the user; every other GitHub write is blocked.
-# git push is blocked too: it uses the user's SSH key, so GH_TOKEN's scopes do not limit it.
+# git push uses the user's SSH key, so GH_TOKEN's scopes do not limit it: each push is confirmed,
+# and pushes that rewrite or delete remote refs are blocked on every remote, protected or not.
 import json
 import re
 import shlex
@@ -25,6 +26,9 @@ API_VALUE_FLAGS = {"-X", "--method", "-H", "--header", "-f", "-F", "--field", "-
 API_BODY_FLAGS = {"-f", "-F", "--field", "--raw-field", "--input"}
 ISSUE_PATH = re.compile(r"^/?repos/[^/]+/[^/]+/(issues|labels)(/|$)")
 SEPARATORS = {";", "&&", "||", "|", "&", "(", ")", "\n", "|&"}
+PUSH_DENY_FLAGS = {"--force", "--force-with-lease", "--force-if-includes", "--delete",
+                   "--mirror", "--prune"}
+PUSH_DENY_SHORT = set("fd")
 TOKEN_VARS = {"GH_TOKEN", "GITHUB_TOKEN"}
 TOKEN_ASSIGN = re.compile(r"^(GH_TOKEN|GITHUB_TOKEN)=")
 HEREDOC = re.compile(r"<<-?\s*(['\"]?)(\w+)\1")
@@ -75,6 +79,17 @@ def gh_verdict(args):
     return "deny", f"gh {group} {verb}".strip()
 
 
+def push_verdict(args):
+    for a in args:
+        if a.split("=", 1)[0] in PUSH_DENY_FLAGS:
+            return "deny", f"git push {a}"
+        if a.startswith("-") and not a.startswith("--") and PUSH_DENY_SHORT & set(a[1:]):
+            return "deny", f"git push {a}"
+        if a.startswith(("+", ":")):
+            return "deny", f"git push refspec {a}"
+    return "ask", " ".join(["git push", *args])
+
+
 def git_verdict(args):
     i = 0
     while i < len(args):
@@ -85,7 +100,7 @@ def git_verdict(args):
         if a.startswith("-"):
             i += 1
             continue
-        return ("deny", "git push") if a == "push" else ("allow", "")
+        return push_verdict(args[i + 1:]) if a == "push" else ("allow", "")
     return "allow", ""
 
 
@@ -149,13 +164,13 @@ def main():
     asked = [why for v, why in results if v == "ask"]
     if denied:
         print(f"Blocked by gh-guard: {', '.join(denied)}. Only issue, label and PR creation writes "
-              "are allowed; give the user the command instead.", file=sys.stderr)
+              "and plain pushes are allowed; give the user the command instead.", file=sys.stderr)
         sys.exit(2)
     if asked:
         print(json.dumps({"hookSpecificOutput": {
             "hookEventName": "PreToolUse",
             "permissionDecision": "ask",
-            "permissionDecisionReason": f"GitHub write: {', '.join(asked)}",
+            "permissionDecisionReason": f"Remote write: {', '.join(asked)}",
         }}))
     sys.exit(0)
 
