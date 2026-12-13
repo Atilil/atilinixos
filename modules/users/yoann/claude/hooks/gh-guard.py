@@ -1,0 +1,142 @@
+#!/usr/bin/env python3
+# PreToolUse(Bash): GH_TOKEN can write (public_repo) but only issues and labels are allowed,
+# each one confirmed by the user; every other GitHub write is blocked.
+import json
+import re
+import shlex
+import sys
+
+READ_VERBS = {
+    "list", "view", "status", "diff", "checks", "download", "watch", "search",
+    "item-list", "field-list", "clone", "checkout", "verify", "check", "get",
+}
+READ_TOP = {"search", "status", "browse", "help", "version", "--version", "--help", "completion"}
+ASK_VERBS = {
+    "issue": {"create", "comment", "edit", "close", "reopen", "delete", "transfer",
+              "pin", "unpin", "lock", "unlock"},
+    "label": {"create", "edit", "delete", "clone"},
+}
+API_VALUE_FLAGS = {"-X", "--method", "-H", "--header", "-f", "-F", "--field", "--raw-field",
+                   "--input", "-q", "--jq", "-t", "--template", "--cache", "--hostname", "-p", "--preview"}
+API_BODY_FLAGS = {"-f", "-F", "--field", "--raw-field", "--input"}
+ISSUE_PATH = re.compile(r"^/?repos/[^/]+/[^/]+/(issues|labels)(/|$)")
+SEPARATORS = {";", "&&", "||", "|", "&", "(", ")", "\n", "|&"}
+TOKEN_VARS = {"GH_TOKEN", "GITHUB_TOKEN"}
+TOKEN_ASSIGN = re.compile(r"^(GH_TOKEN|GITHUB_TOKEN)=")
+HEREDOC = re.compile(r"<<-?\s*(['\"]?)(\w+)\1")
+
+
+def api_verdict(args):
+    method, body, endpoint, i = None, False, None, 0
+    while i < len(args):
+        a = args[i]
+        if a.startswith("-X") and len(a) > 2:
+            method = a[2:]
+        elif a.startswith("--method="):
+            method = a.split("=", 1)[1]
+        elif a in API_VALUE_FLAGS:
+            if a in ("-X", "--method") and i + 1 < len(args):
+                method = args[i + 1]
+            body = body or a in API_BODY_FLAGS
+            i += 1
+        elif a.split("=", 1)[0] in API_BODY_FLAGS:
+            body = True
+        elif not a.startswith("-") and endpoint is None:
+            endpoint = a
+        i += 1
+    if endpoint == "graphql":
+        return ("deny", "GraphQL mutation") if "mutation" in " ".join(args) else ("allow", "")
+    method = (method or ("POST" if body else "GET")).upper()
+    if method == "GET":
+        return "allow", ""
+    if endpoint and ISSUE_PATH.match(endpoint):
+        return "ask", f"gh api {method} {endpoint}"
+    return "deny", f"gh api {method} {endpoint}"
+
+
+def gh_verdict(args):
+    args = [a for a in args if a not in ("--help", "-h")] or ["help"]
+    group = args[0]
+    if group in READ_TOP:
+        return "allow", ""
+    if group == "api":
+        return api_verdict(args[1:])
+    verb = next((a for a in args[1:] if not a.startswith("-")), "")
+    if group == "auth":
+        return ("allow", "") if verb == "status" else ("deny", f"gh auth {verb}")
+    if verb in ASK_VERBS.get(group, ()):
+        return "ask", f"gh {group} {verb}"
+    if verb in READ_VERBS:
+        return "allow", ""
+    return "deny", f"gh {group} {verb}".strip()
+
+
+def strip_heredocs(command):
+    kept, delimiter = [], None
+    for line in command.split("\n"):
+        if delimiter is not None:
+            if line.strip() == delimiter:
+                delimiter = None
+            continue
+        kept.append(line)
+        m = HEREDOC.search(line)
+        if m:
+            delimiter = m.group(2)
+    return "\n".join(kept)
+
+
+def bypasses_token(segment):
+    for i, t in enumerate(segment):
+        if TOKEN_ASSIGN.match(t):
+            return True
+        if t in TOKEN_VARS and i > 0 and segment[i - 1] in ("-u", "--unset", "unset"):
+            return True
+    return False
+
+
+def verdicts(command, depth=0):
+    try:
+        lex = shlex.shlex(command, posix=True, punctuation_chars=True)
+        lex.whitespace_split = True
+        lex.commenters = ""
+        tokens = list(lex)
+    except ValueError:
+        if re.search(r"\bgh\b", command):
+            yield "deny", "unparsable command calling gh"
+        return
+    segment = []
+    for tok in tokens + [";"]:
+        if tok in SEPARATORS or set(tok) <= set(";&|()<>"):
+            if bypasses_token(segment):
+                yield "deny", "GH_TOKEN override"
+            for i, t in enumerate(segment):
+                if t == "gh" or t.endswith("/gh"):
+                    yield gh_verdict(segment[i + 1:])
+                    break
+            segment = []
+            continue
+        runs_inner = segment[-1:] in (["-c"], ["--command"], ["eval"]) or re.search(r"\$\(|`", tok)
+        segment.append(tok)
+        if depth < 3 and runs_inner and re.search(r"\bgh\s", tok) and tok != command:
+            yield from verdicts(tok, depth + 1)
+
+
+def main():
+    command = json.load(sys.stdin).get("tool_input", {}).get("command", "")
+    results = list(verdicts(strip_heredocs(command)))
+    denied = [why for v, why in results if v == "deny"]
+    asked = [why for v, why in results if v == "ask"]
+    if denied:
+        print(f"Blocked by gh-guard: {', '.join(denied)}. Only issue and label writes are "
+              "allowed; give the user the command instead.", file=sys.stderr)
+        sys.exit(2)
+    if asked:
+        print(json.dumps({"hookSpecificOutput": {
+            "hookEventName": "PreToolUse",
+            "permissionDecision": "ask",
+            "permissionDecisionReason": f"GitHub write: {', '.join(asked)}",
+        }}))
+    sys.exit(0)
+
+
+main()
