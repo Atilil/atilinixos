@@ -75,10 +75,9 @@
         options = "grp:win_space_toggle,eurosign:e";
       };
 
-      # Plasma for audrey only: no Discover (changes go through the config), no X11 session.
+      # Plasma for audrey only: no Discover (changes go through the config).
       environment.plasma6.excludePackages = with pkgs.kdePackages; [
         discover
-        kwin-x11
       ];
 
       # Whole cifs credentials file (username=/password= lines) as one multiline value.

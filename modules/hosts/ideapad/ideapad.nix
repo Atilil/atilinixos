@@ -88,7 +88,6 @@
       # Beginner user: no Discover (software changes go through the admin's config).
       environment.plasma6.excludePackages = with pkgs.kdePackages; [
         discover
-        kwin-x11 # no X11 session (see the plasma aspect)
         kate
         ktexteditor # kate's elevated actions only
         khelpcenter

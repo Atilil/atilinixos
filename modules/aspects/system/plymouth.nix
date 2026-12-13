@@ -13,7 +13,6 @@ _: {
 
         # Otherwise kernel/systemd messages show over the splash
         consoleLogLevel = 3;
-        initrd.verbose = false;
         kernelParams = [
           "quiet"
           "udev.log_level=3"
