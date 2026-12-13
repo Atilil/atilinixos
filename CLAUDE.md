@@ -28,7 +28,8 @@ alejandra --exclude $NH_OS_FLAKE/flake.nix $NH_OS_FLAKE   # devshell ; --exclude
   au user ; un aspect commun à tous va dans `aspects/` ou `nix/den/`.
 - `users/yoann/claude/` : Nix seulement pour le paquet (tokens), lsp, statusline et `files.nix` (liens hors store).
   Tout le reste est modifiable à chaud sans rebuild : settings.json, CLAUDE.md, skills/, agents/, hooks/,
-  workspace/. Les plugins tiers sont installés par Claude Code (`enabledPlugins`).
+  workspace/ ; un nouveau skill demande un rebuild (un lien par skill : HM écrit son plugin dans `~/.claude/skills`).
+  Les plugins tiers sont installés par Claude Code (`enabledPlugins`).
 
 ## Conventions den
 

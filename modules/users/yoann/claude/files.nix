@@ -14,13 +14,17 @@ _: {
       run ln -sfn ${claudeFiles}/settings.json $HOME/.claude/settings.json
     '';
 
-    # Whole directories: adding a skill, agent or hook needs no Nix edit
-    home.file = {
-      ".claude/CLAUDE.md".source = link "CLAUDE.md";
-      "Projets/CLAUDE.md".source = link "workspace/CLAUDE.md";
-      ".claude/skills".source = link "skills";
-      ".claude/agents".source = link "agents";
-      ".claude/hooks".source = link "hooks";
-    };
+    # Whole directories: adding an agent or hook needs no Nix edit
+    home.file =
+      {
+        ".claude/CLAUDE.md".source = link "CLAUDE.md";
+        "Projets/CLAUDE.md".source = link "workspace/CLAUDE.md";
+        ".claude/agents".source = link "agents";
+        ".claude/hooks".source = link "hooks";
+      }
+      # One link per skill: HM writes its own plugin into ~/.claude/skills,
+      # so that directory must stay real. A new skill needs a rebuild.
+      // lib.mapAttrs' (name: _: lib.nameValuePair ".claude/skills/${name}" {source = link "skills/${name}";})
+      (lib.filterAttrs (_: type: type == "directory") (builtins.readDir ./skills));
   };
 }
