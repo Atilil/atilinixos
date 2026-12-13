@@ -62,7 +62,7 @@ A program that drives an LLM as an agent: it runs the loop, the tools and the se
 _Avoid_: client, CLI, agent
 
 **Agent layer**:
-The single, hot-editable source of a user's agent setup (context, skills, agents, hooks, tool servers, memory), written in open formats and shared by every harness.
+The single, hot-editable source of what every harness reads as is (context, skills, tool servers), written in open formats. Agents and hooks stay outside it: each harness keeps its own, ported by hand from one harness to another.
 _Avoid_: AI config, Claude config
 
 **Adapter**:
