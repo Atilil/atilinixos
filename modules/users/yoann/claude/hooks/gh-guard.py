@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-# PreToolUse(Bash): GH_TOKEN can write (public_repo) but only issues and labels are allowed,
-# each one confirmed by the user; every other GitHub write is blocked.
+# PreToolUse(Bash): GH_TOKEN can write (public_repo) but only issue, label and pull request
+# creation writes are allowed, each one confirmed by the user; every other GitHub write is blocked.
+# git push is blocked too: it uses the user's SSH key, so GH_TOKEN's scopes do not limit it.
 import json
 import re
 import shlex
@@ -15,7 +16,10 @@ ASK_VERBS = {
     "issue": {"create", "comment", "edit", "close", "reopen", "delete", "transfer",
               "pin", "unpin", "lock", "unlock"},
     "label": {"create", "edit", "delete", "clone"},
+    "pr": {"create"},
 }
+GIT_VALUE_OPTS = {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path",
+                  "--config-env", "--super-prefix", "--list-cmds"}
 API_VALUE_FLAGS = {"-X", "--method", "-H", "--header", "-f", "-F", "--field", "--raw-field",
                    "--input", "-q", "--jq", "-t", "--template", "--cache", "--hostname", "-p", "--preview"}
 API_BODY_FLAGS = {"-f", "-F", "--field", "--raw-field", "--input"}
@@ -71,6 +75,20 @@ def gh_verdict(args):
     return "deny", f"gh {group} {verb}".strip()
 
 
+def git_verdict(args):
+    i = 0
+    while i < len(args):
+        a = args[i]
+        if a in GIT_VALUE_OPTS:
+            i += 2
+            continue
+        if a.startswith("-"):
+            i += 1
+            continue
+        return ("deny", "git push") if a == "push" else ("allow", "")
+    return "allow", ""
+
+
 def strip_heredocs(command):
     kept, delimiter = [], None
     for line in command.split("\n"):
@@ -113,11 +131,14 @@ def verdicts(command, depth=0):
                 if t == "gh" or t.endswith("/gh"):
                     yield gh_verdict(segment[i + 1:])
                     break
+                if t == "git" or t.endswith("/git"):
+                    yield git_verdict(segment[i + 1:])
+                    break
             segment = []
             continue
         runs_inner = segment[-1:] in (["-c"], ["--command"], ["eval"]) or re.search(r"\$\(|`", tok)
         segment.append(tok)
-        if depth < 3 and runs_inner and re.search(r"\bgh\s", tok) and tok != command:
+        if depth < 3 and runs_inner and re.search(r"\b(gh|git)\s", tok) and tok != command:
             yield from verdicts(tok, depth + 1)
 
 
@@ -127,8 +148,8 @@ def main():
     denied = [why for v, why in results if v == "deny"]
     asked = [why for v, why in results if v == "ask"]
     if denied:
-        print(f"Blocked by gh-guard: {', '.join(denied)}. Only issue and label writes are "
-              "allowed; give the user the command instead.", file=sys.stderr)
+        print(f"Blocked by gh-guard: {', '.join(denied)}. Only issue, label and PR creation writes "
+              "are allowed; give the user the command instead.", file=sys.stderr)
         sys.exit(2)
     if asked:
         print(json.dumps({"hookSpecificOutput": {
