@@ -54,3 +54,17 @@ _Avoid_: docs-only change, trivial change
 **Toplevel-neutral change**:
 A change the flake reads that leaves every host's toplevel identical.
 _Avoid_: no-op change, useless build
+
+## AI tooling
+
+**Harness**:
+A program that drives an LLM as an agent: it runs the loop, the tools and the session for one or more models.
+_Avoid_: client, CLI, agent
+
+**Agent layer**:
+The single, hot-editable source of a user's agent setup (context, skills, agents, hooks, tool servers, memory), written in open formats and shared by every harness.
+_Avoid_: AI config, Claude config
+
+**Adapter**:
+What plugs one harness into the agent layer without copying it.
+_Avoid_: shim, wrapper, bridge
