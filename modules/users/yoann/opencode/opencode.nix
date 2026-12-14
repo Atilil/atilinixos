@@ -1,6 +1,7 @@
 _: {
   den.aspects.yoann.homeManager = {
     config,
+    lib,
     pkgs,
     flakePath,
     ...
@@ -9,6 +10,27 @@ _: {
       enable = true;
       package = pkgs.unstable.opencode;
       enableMcpIntegration = true;
+      settings = {
+        mcp =
+          lib.mapAttrs (_: command: {
+            type = "local";
+            command = [command];
+          })
+          config.ai.authenticatedMcpServers;
+        # Writes go through yoann's tokens, so they need approval; reads do not.
+        # Last match wins: https://opencode.ai/v2/docs/permissions
+        permissions =
+          map (action: {
+            inherit action;
+            resource = "*";
+            effect = "ask";
+          }) ["forgejo_*" "github_*"]
+          ++ map (action: {
+            inherit action;
+            resource = "*";
+            effect = "allow";
+          }) ["*_get_*" "*_list_*" "*_search_*" "*_read*"];
+      };
       # OpenCode 2 reads the theme from cli.json, not tui.json: https://opencode.ai/v2/docs/themes
       cli.theme = {
         name = "system";
