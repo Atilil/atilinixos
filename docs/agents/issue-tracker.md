@@ -2,8 +2,8 @@
 
 Issues and specs for this repo live as Forgejo issues of `yoann/NixOS` on
 `forge.macopla.com`. Use the `forgejo` MCP server (owner `yoann`, repo `NixOS`)
-for every operation, never `gh` or `glab`. It runs as the `claude` account,
-which has write access to this repo. Forgejo needs the OpenBao
+for every operation, never `gh` or `glab`. Use `get_my_user_info` to identify
+the authenticated account. Forgejo needs the OpenBao
 session opened by `use openbao` in `.envrc`.
 
 `modules/users/yoann/mcp.nix` declares the authenticated Forgejo and GitHub
@@ -45,7 +45,7 @@ Used by `/wayfinder`. The **map** is a single issue with **child** issues as tic
 - **Child ticket**: `Part of #<map>` at the top of the body, listed in the map's task list. Label `wayfinder:<type>` (`research`/`prototype`/`grilling`/`task`).
 - **Blocking**: Forgejo native issue dependencies. Add with `add_issue_dependency` (`index` = child, `depends_on_index` = blocker); read with `list_issue_dependencies`. Unblocked when every listed blocker is closed.
 - **Frontier**: open children of the map, minus those with an open blocker or an assignee; first in map order wins.
-- **Claim**: `update_issue` with `assignee: claude` (the MCP account), the session's first write.
+- **Claim**: set `assignee` to the `login` returned by `get_my_user_info`. Make this `update_issue` call the session's first write.
 - **Resolve**: `create_issue_comment` with the answer, `issue_state_change` to `closed`, then append a gist + link to the map's Decisions-so-far.
 
 ## Pull requests

@@ -20,7 +20,8 @@ _: {
           })
           config.ai.authenticatedMcpServers;
         # Writes go through yoann's tokens, so they need approval; reads do not.
-        # Last match wins. Use exact names: mark_notification_read changes state.
+        # Put read exceptions last: the last match wins (https://opencode.ai/v2/docs/permissions).
+        # Use exact names: mark_notification_read changes state.
         permissions =
           map (action: {
             inherit action;
