@@ -1,34 +1,11 @@
 import assert from "node:assert/strict"
 import { spawnSync } from "node:child_process"
-import { registerHooks } from "node:module"
 import test from "node:test"
 import { fileURLToPath } from "node:url"
+import { openCode, pi } from "./guard-harness.mjs"
 
 const root = new URL("../modules/users/yoann/", import.meta.url)
 const claude = fileURLToPath(new URL("claude/hooks/secret-guard.py", root))
-registerHooks({
-  resolve(specifier, context, next) {
-    if (specifier === "@opencode/plugin") {
-      return { shortCircuit: true, url: "data:text/javascript,export const Plugin={define:x=>x}" }
-    }
-    if (specifier.endsWith("/secret-guard.ts") && context.parentURL?.endsWith("/secret-guard.ts")) {
-      return next(new URL("agent-layer/secret-guard.ts", root).href, context)
-    }
-    return next(specifier, context)
-  },
-})
-
-const { default: plugin } = await import(new URL("opencode/plugins/secret-guard.ts", root))
-const { default: extension } = await import(new URL("pi/secret-guard.ts", root))
-let before, call
-await plugin.setup({ tool: { hook(name, fn) {
-  assert.equal(name, "execute.before")
-  before = fn
-} } })
-extension({ on(name, fn) {
-  assert.equal(name, "tool_call")
-  call = fn
-} })
 
 function decision(command, block) {
   const input = { command }
@@ -39,12 +16,12 @@ function decision(command, block) {
     assert.equal(result.status, block ? 2 : 0, result.stderr.toString())
   })
   test(`OpenCode: ${command}`, async () => {
-    const run = before({ tool: "shell", input })
+    const run = openCode("secret-guard", command)
     if (block) await assert.rejects(run, /Direct secret access blocked/)
-    else await run
+    else assert.deepEqual(await run, [])
   })
   test(`Pi: ${command}`, async () => {
-    const result = await call({ toolName: "bash", input })
+    const result = await pi("secret-guard", command)
     assert.equal(result?.block, block ? true : undefined)
   })
 }
