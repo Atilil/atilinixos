@@ -3,9 +3,12 @@
 Issues and specs for this repo live as Forgejo issues of `yoann/NixOS` on
 `forge.macopla.com`. Use the `forgejo` MCP server (owner `yoann`, repo `NixOS`)
 for every operation, never `gh` or `glab`. It runs as the `claude` account,
-which has write access to this repo. The server is declared user-wide in
-home-manager (`modules/users/yoann/claude/package.nix`) and needs the OpenBao
+which has write access to this repo. Forgejo needs the OpenBao
 session opened by `use openbao` in `.envrc`.
+
+`modules/users/yoann/mcp.nix` declares the authenticated Forgejo and GitHub
+servers for yoann. The Claude Code and OpenCode adapters each add this group
+once. Pi uses only the generic servers from `modules/aspects/ai/mcp.nix`.
 
 If MCP does not cover an operation, leave it to yoann. Never retrieve the
 underlying credentials.
