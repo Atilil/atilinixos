@@ -6,6 +6,8 @@ pour yoann, Plasma pour audrey et maria, home-manager intégré à NixOS. Framew
 
 ## Commandes
 
+Demander confirmation avant chaque `nix build`, `nix eval`, `nix flake check`, `nh os switch` ou `nh os boot`, même avec `--dry`. Une seule opération à la fois, au premier plan. Privilégier la CI ou le builder pour les vérifications lourdes.
+
 ```bash
 nh os switch            # rebuild (~10 min à froid) ; --dry pour valider sans activer ; --update pour bumper les inputs
 nh os boot              # changements dbus/systemd : effet au reboot

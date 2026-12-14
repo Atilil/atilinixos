@@ -23,6 +23,8 @@ _: {
       ".pi/agent/AGENTS.md".source = linkLayer "AGENTS.md";
       ".pi/agent/extensions/secret-guard.ts".source =
         config.lib.file.mkOutOfStoreSymlink "${flakePath}/modules/users/yoann/pi/secret-guard.ts";
+      ".pi/agent/extensions/nix-guard.ts".source =
+        config.lib.file.mkOutOfStoreSymlink "${flakePath}/modules/users/yoann/pi/nix-guard.ts";
       # Whole directory: the pi HM module writes nothing into it, unlike ~/.claude/skills
       ".pi/agent/skills".source = linkLayer "skills";
       # Store file, so `pi mcp add` fails: every server is declared in programs.mcp

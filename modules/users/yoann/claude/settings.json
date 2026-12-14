@@ -86,6 +86,10 @@
         "hooks": [
           {
             "type": "command",
+            "command": "python3 -I /home/yoann/.claude/hooks/nix-guard.py"
+          },
+          {
+            "type": "command",
             "command": "/home/yoann/.claude/hooks/gh-guard.py"
           }
         ]
