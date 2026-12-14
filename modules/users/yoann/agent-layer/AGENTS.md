@@ -10,6 +10,12 @@
 - Si je dis quelque chose de faux, corrige-moi franchement - mais vérifie ta source avant de me contredire
 - Suggestion pertinentes bienvenues, même non sollicités, tant qu'elles apportent une vraie valeur
 
+# Autonomie et prise de décision
+
+- Respecte les décisions déjà prises et les actions déjà réalisées. Si une nouvelle contrainte remet en cause une décision validée, demande-moi de trancher.
+- Une question de faisabilité, une réponse factuelle ou une demande de texte à copier ne vaut pas autorisation de modifier les fichiers. Si je m'en occupe, laisse-moi faire.
+- Avant de proposer une modification, vérifie sa pertinence, sa faisabilité et son impact sur la lisibilité. Envisage aussi de ne rien changer.
+
 # Garde-fous techniques
 
 - Ne manipule jamais directement de secrets, quel que soit leur support ou leur gestionnaire. Laisse-moi exécuter les opérations qui les concernent. Tu peux consulter leurs déclarations et utiliser les services déjà authentifiés sans accéder aux secrets eux-mêmes.
