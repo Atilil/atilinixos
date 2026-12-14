@@ -27,10 +27,12 @@ alejandra --exclude $NH_OS_FLAKE/flake.nix $NH_OS_FLAKE   # devshell ; --exclude
 - `users/<user>/<user>.nix` : includes, compte, user-info ; un fichier par sujet à côté. Seulement ce qui est propre
   au user ; un aspect commun à tous va dans `aspects/` ou `nix/den/`.
 - `users/yoann/agent-layer/` : socle agentique (ADR 0004), partagé par les harness et lu tel quel, **aucun `.nix`** :
-  `CLAUDE.md` (contexte global), `workspace/CLAUDE.md` (contexte de `~/Projets`), `skills/` (skills perso).
+  `AGENTS.md` (contexte global : langue, style, garde-fous), `workspace/AGENTS.md` (contexte de `~/Projets` :
+  profil, repos, agents), `skills/` (skills perso). Rédaction neutre (« l'agent ») ; mention propre à un harness
+  étiquetée (« Claude Code : … »).
   Modifiable à chaud sans rebuild ; un nouveau skill demande un rebuild (un lien par skill).
 - `users/yoann/claude/` : adaptateur Claude Code. Nix seulement pour le paquet (tokens), lsp, statusline et
-  `files.nix`, qui lie hors store le socle (`~/.claude/CLAUDE.md`, `~/Projets/CLAUDE.md`, un lien par skill dans
+  `files.nix`, qui lie hors store le socle (`~/.claude/CLAUDE.md`, `~/Projets/{AGENTS,CLAUDE}.md`, un lien par skill dans
   `~/.claude/skills`, dossier réel où HM écrit son plugin) et ce qui reste propre à Claude, modifiable à chaud :
   settings.json, agents/, hooks/. Les plugins tiers sont installés par Claude Code (`enabledPlugins`).
 

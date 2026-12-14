@@ -28,8 +28,10 @@ _: {
       # Whole directories: adding an agent or hook needs no Nix edit
       file =
         {
-          ".claude/CLAUDE.md".source = linkLayer "CLAUDE.md";
-          "Projets/CLAUDE.md".source = linkLayer "workspace/CLAUDE.md";
+          ".claude/CLAUDE.md".source = linkLayer "AGENTS.md";
+          # ~/Projets is not a repo, so no versioned CLAUDE.md link can point Claude Code at AGENTS.md
+          "Projets/AGENTS.md".source = linkLayer "workspace/AGENTS.md";
+          "Projets/CLAUDE.md".source = linkLayer "workspace/AGENTS.md";
           ".claude/agents".source = link "agents";
           ".claude/hooks".source = link "hooks";
         }
