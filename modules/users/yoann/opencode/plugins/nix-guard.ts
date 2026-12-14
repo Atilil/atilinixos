@@ -1,5 +1,5 @@
 import { Plugin } from "@opencode/plugin"
-import { guarded } from "/home/yoann/Projets/nixos/modules/users/yoann/agent-layer/nix-guard.ts"
+import { guarded } from "../../agent-layer/nix-guard.ts"
 
 export default Plugin.define({
   id: "yoann.nix-guard",

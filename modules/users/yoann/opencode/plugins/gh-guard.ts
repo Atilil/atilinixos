@@ -1,5 +1,5 @@
 import { Plugin } from "@opencode/plugin"
-import { publications } from "/home/yoann/Projets/nixos/modules/users/yoann/agent-layer/gh-guard.ts"
+import { publications } from "../../agent-layer/gh-guard.ts"
 
 const confirm = new Set([
   "gh-guard", "forgejo_create_pull_request", "github_create_pull_request", "github_push_files",
