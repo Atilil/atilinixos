@@ -16,11 +16,19 @@ PROTECTED = re.compile(
     r"proc/(?:self|\d+)/environ|etc/(?:shadow|gshadow)"
     r""")(?=$|[/\s"';&|()<>,:])""", re.I
 )
-MANAGER = re.compile(
+GIT_TEXT = re.compile(
+    r"^(?P<prefix>[ \t]*git[ \t]+(?:-C[ \t]+[-\w./]+[ \t]+)?"
+    r"(?:log[ \t]+(?:[-\w./=]+[ \t]+)*--grep|"
+    r"commit[ \t]+(?:[-\w./=]+[ \t]+)*(?:-m|--message))(?:=|[ \t]+))"
+    r"""(?:'[^']*'|"[^"$`\\]*")(?=$|[\s;&|])"""
+)
+EXECUTABLE = re.compile(
     r"""(?:^|[\s/;&|()`'"<>])(?:sops|age|age-keygen|rage|bao|openbao|vault|rbw|bw|bws|"""
     r"pass|op|gopass|keepassxc-cli|secret-tool|gpg2?|ssh-keygen|ssh-add|"
     r"git-credential[\w-]*|printenv|keyctl)"
-    r"""(?=$|[\s;&|()`'"<>])|"""
+    r"""(?=$|[\s;&|()`'"<>])""", re.I
+)
+MANAGER = re.compile(
     r"\b(?:gh|glab)\s+(?:auth|secret)\b|\bgit\s+credential\b|"
     r"\b(?:kubectl|oc)\b[^\n;|]*\bsecrets?\b|\b(?:docker|podman)\s+(?:login|secret)\b|"
     r"\b(?:aws\s+(?:secretsmanager|ssm)|gcloud\s+secrets|az\s+keyvault)\b|"
@@ -47,7 +55,10 @@ def blocked(tool, args):
     if tool == "execute":
         code = args if isinstance(args, str) else args.get("code", args.get("script", ""))
         calls = re.findall(r"""tools(?:\s*(?:\.\w+|\[['"][\w.-]+['"]\]))+""", code)
-        return not code or PROTECTED.search(code) or MANAGER.search(code) or any(map(SECRET_TOOL.search, calls))
+        return (
+            not code or PROTECTED.search(code) or EXECUTABLE.search(code)
+            or MANAGER.search(code) or any(map(SECRET_TOOL.search, calls))
+        )
     if tool in {"patch", "apply_patch"}:
         patch = args if isinstance(args, str) else args["patchText"]
         return any(protected(path.strip()) for path in re.findall(
@@ -63,7 +74,10 @@ def blocked(tool, args):
         text = args.get("command", args.get("code", ""))
         if not text:
             return True
-        return PROTECTED.search(text) or MANAGER.search(text)
+        return (
+            PROTECTED.search(text) or MANAGER.search(text)
+            or EXECUTABLE.search(GIT_TEXT.sub(r"\g<prefix>", text))
+        )
     url = args.get("url", "")
     return bool(PROTECTED.search(url) or re.search(r"/v1/(?:secret|auth|sys|transit)/", url))
 
