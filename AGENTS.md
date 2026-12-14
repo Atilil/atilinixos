@@ -8,6 +8,8 @@ pour yoann, Plasma pour audrey et maria, home-manager intégré à NixOS. Framew
 
 Demander confirmation avant chaque `nix build`, `nix eval`, `nix flake check`, `nh os switch` ou `nh os boot`, même avec `--dry`. Une seule opération à la fois, au premier plan. Privilégier la CI ou le builder pour les vérifications lourdes.
 
+Pour les changements critiques (secrets, systemd, utilisateurs, kernel, bootloader), proposer un dry-run à yoann avant activation.
+
 ```bash
 nh os switch            # rebuild (~10 min à froid) ; --dry pour valider sans activer ; --update pour bumper les inputs
 nh os boot              # changements dbus/systemd : effet au reboot
@@ -70,6 +72,7 @@ Vocabulaire : `GLOSSARY.md` (aspect, feature, bundle, group, host, machine facts
 
 - **import-tree ne voit que les fichiers git-trackés** : `git add` avant rebuild, sinon le module manque sans erreur.
 - **flake.nix est généré** (flake-file) : ne pas l'éditer.
+- Pour les configurations dynamiques ou modifiées manuellement, conserver une référence externe plutôt que d'intégrer leur contenu dans Nix.
 - **stateVersion figé à `"25.11"`** (`den.nix`) : ne jamais le modifier.
 - **home-manager** suit la branche nixpkgs (`release-26.11`, `nix/home-manager/flake-parts.nix`). Pas de HM standalone.
 - **mutableUsers = false** : mots de passe via sops uniquement (`passwd` sans effet).
