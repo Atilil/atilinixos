@@ -26,10 +26,13 @@ alejandra --exclude $NH_OS_FLAKE/flake.nix $NH_OS_FLAKE   # devshell ; --exclude
   `wm/umbriel/` inclut desktop-theme, luciole et noctalia.
 - `users/<user>/<user>.nix` : includes, compte, user-info ; un fichier par sujet à côté. Seulement ce qui est propre
   au user ; un aspect commun à tous va dans `aspects/` ou `nix/den/`.
-- `users/yoann/claude/` : Nix seulement pour le paquet (tokens), lsp, statusline et `files.nix` (liens hors store).
-  Tout le reste est modifiable à chaud sans rebuild : settings.json, CLAUDE.md, skills/, agents/, hooks/,
-  workspace/ ; un nouveau skill demande un rebuild (un lien par skill : HM écrit son plugin dans `~/.claude/skills`).
-  Les plugins tiers sont installés par Claude Code (`enabledPlugins`).
+- `users/yoann/agent-layer/` : socle agentique (ADR 0004), partagé par les harness et lu tel quel, **aucun `.nix`** :
+  `CLAUDE.md` (contexte global), `workspace/CLAUDE.md` (contexte de `~/Projets`), `skills/` (skills perso).
+  Modifiable à chaud sans rebuild ; un nouveau skill demande un rebuild (un lien par skill).
+- `users/yoann/claude/` : adaptateur Claude Code. Nix seulement pour le paquet (tokens), lsp, statusline et
+  `files.nix`, qui lie hors store le socle (`~/.claude/CLAUDE.md`, `~/Projets/CLAUDE.md`, un lien par skill dans
+  `~/.claude/skills`, dossier réel où HM écrit son plugin) et ce qui reste propre à Claude, modifiable à chaud :
+  settings.json, agents/, hooks/. Les plugins tiers sont installés par Claude Code (`enabledPlugins`).
 
 ## Conventions den
 
