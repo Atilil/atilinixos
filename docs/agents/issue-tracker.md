@@ -12,6 +12,7 @@ underlying credentials.
 
 ## Conventions
 
+- **Language**: write Forgejo issues, PRs, comments and reviews in French. Use Conventional Commits in English.
 - **Create**: `create_issue` (labels and assignees can be set in the same call).
 - **Check after create**: read the issue back (`get_issue_by_index`) and confirm title and body match before creating the next one. A batch once shifted every body one slot.
 - **Read**: `get_issue_by_index`, then `list_issue_comments`.
@@ -45,8 +46,6 @@ Used by `/wayfinder`. The **map** is a single issue with **child** issues as tic
 - **Resolve**: `create_issue_comment` with the answer, `issue_state_change` to `closed`, then append a gist + link to the map's Decisions-so-far.
 
 ## Pull requests
-
-Write PR titles and descriptions in French. Use Conventional Commits in English.
 
 For multi-ticket work, review and fix the integration branch before opening a
 single PR. Include one `Closes #<number>` line per completed ticket. Follow the

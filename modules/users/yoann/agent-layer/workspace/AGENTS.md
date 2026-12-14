@@ -14,21 +14,6 @@ Long-term goal: become an engineer.
 
 ---
 
-## Language
-
-- **Talk to the user in French.** All exchanges, explanations and summaries.
-- **Repository documentation and code comments follow each repo's own
-  convention**. Most are French; the NixOS config uses English code comments.
-- **Model-facing instruction files are written in English** — agent definitions
-  (see *Agents*) and workspace context files like this one. They are prompts,
-  not documentation: English tokenises more compactly and keeps them portable
-  across assistants.
-
-This is not a contradiction: the language a file is *written in* follows who
-reads it. A human reads the docs, a model reads the agents.
-
----
-
 ## Git
 
 Commit normally using repository conventions, without session links or AI attribution.
