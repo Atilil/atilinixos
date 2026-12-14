@@ -40,17 +40,18 @@ import-tree loads `modules/`. Paths below are relative to that directory.
   (language, style, safeguards), `workspace/AGENTS.md` covers `~/Projets`
   (profile, repositories, agents), and `skills/` holds personal skills.
   Use neutral wording ("the agent") and label harness-specific instructions
-  ("Claude Code: ..."). Edits take effect without a rebuild. Adding a skill
-  requires a rebuild because Home Manager creates one link per skill.
+  ("Claude Code: ..."). Edits take effect without a rebuild.
+- `users/yoann/agent-files.nix` links `~/Projets/AGENTS.md` and personal skills
+  out of store, independently of the adapters. OpenCode and Claude Code share
+  `~/.claude/skills`. Keep it a real directory for the Home Manager plugin.
+  Adding a skill requires a rebuild because Home Manager links each one separately.
 - `users/yoann/`: one adapter per harness, with out-of-store links to the
   agent layer and native configuration.
   - OpenCode: `opencode/` links the global context to `~/.config/opencode/AGENTS.md`.
-    OpenCode reads personal skills from `~/.claude/skills`.
   - Pi: `pi/` links the global context and skills under `~/.pi/agent/`.
   - Claude Code: `claude/` uses Nix only for the package (tokens), LSP, statusline
     and `files.nix`. The latter links the layer out of store (`~/.claude/CLAUDE.md`,
-    `~/Projets/{AGENTS,CLAUDE}.md` and one link per skill in `~/.claude/skills`,
-    a real directory where Home Manager writes its plugin). It also links
+    `~/Projets/CLAUDE.md`). It also links
     `settings.json`, `agents/` and `hooks/` for live editing. Claude Code installs
     third-party plugins via `enabledPlugins`.
 
