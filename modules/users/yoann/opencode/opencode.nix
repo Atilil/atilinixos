@@ -19,6 +19,6 @@ _: {
     # Out of store, editable without a rebuild. Personal skills need no link:
     # opencode also reads ~/.claude/skills (https://opencode.ai/v2/docs/skills).
     xdg.configFile."opencode/AGENTS.md".source =
-      config.lib.file.mkOutOfStoreSymlink "${flakePath}/modules/users/yoann/agent-layer/CLAUDE.md";
+      config.lib.file.mkOutOfStoreSymlink "${flakePath}/modules/users/yoann/agent-layer/AGENTS.md";
   };
 }

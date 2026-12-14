@@ -20,7 +20,7 @@ _: {
     };
 
     home.file = {
-      ".pi/agent/AGENTS.md".source = linkLayer "CLAUDE.md";
+      ".pi/agent/AGENTS.md".source = linkLayer "AGENTS.md";
       # Whole directory: the pi HM module writes nothing into it, unlike ~/.claude/skills
       ".pi/agent/skills".source = linkLayer "skills";
       # Store file, so `pi mcp add` fails: every server is declared in programs.mcp
