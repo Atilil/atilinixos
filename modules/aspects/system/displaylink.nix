@@ -5,6 +5,20 @@ _: {
       config,
       ...
     }: {
+      # nixpkgs uses requireFile (EULA): every builder, the CI runner included, would need a manual
+      # prefetch. Fetch it instead, keeping nixpkgs' hash: a version bump fails here until the URL follows.
+      nixpkgs.overlays = [
+        (_: prev: {
+          displaylink = prev.displaylink.overrideAttrs (old: {
+            src = prev.fetchurl {
+              inherit (old.src) name;
+              hash = old.src.outputHash;
+              url = "https://www.synaptics.com/sites/default/files/exe_files/2026-06/DisplayLink%20USB%20Graphics%20Software%20for%20Ubuntu6.3-EXE.zip";
+            };
+          });
+        })
+      ];
+
       environment.systemPackages = with pkgs; [
         displaylink
       ];
