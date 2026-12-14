@@ -45,8 +45,9 @@ import-tree loads `modules/`. Paths below are relative to that directory.
   out of store, independently of the adapters. OpenCode and Claude Code share
   `~/.claude/skills`. Keep it a real directory for the Home Manager plugin.
   Adding a skill requires a rebuild because Home Manager links each one separately.
-- `users/yoann/`: one adapter per harness, with out-of-store links to the
-  agent layer and native configuration.
+- `aspects/ai/<harness>.nix` installs each harness for any user of the `ai` bundle
+  (package, MCP integration). `users/yoann/` holds one adapter per harness with
+  yoann's choices only: out-of-store links to the agent layer and native configuration.
   - OpenCode: `opencode/` links the global context to `~/.config/opencode/AGENTS.md`.
   - Pi: `pi/` links the global context and skills under `~/.pi/agent/`.
   - Claude Code: `claude/` uses Nix only for the package (tokens), LSP, statusline

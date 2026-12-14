@@ -2,16 +2,12 @@ _: {
   den.aspects.yoann.homeManager = {
     config,
     lib,
-    pkgs,
     flakePath,
     ...
   }: let
     link = path: config.lib.file.mkOutOfStoreSymlink "${flakePath}/modules/users/yoann/${path}";
   in {
     programs.opencode = {
-      enable = true;
-      package = pkgs.unstable.opencode;
-      enableMcpIntegration = true;
       settings = {
         mcp =
           lib.mapAttrs (_: command: {
@@ -139,11 +135,6 @@ _: {
             "github_search_users"
             "github_ui_get"
           ];
-      };
-      # OpenCode 2 reads the theme from cli.json, not tui.json: https://opencode.ai/v2/docs/themes
-      cli.theme = {
-        name = "system";
-        mode = "system";
       };
     };
 
