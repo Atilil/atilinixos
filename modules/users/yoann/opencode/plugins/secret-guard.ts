@@ -1,5 +1,5 @@
 import { Plugin } from "@opencode/plugin"
-import { blocked } from "/home/yoann/Projets/nixos/modules/users/yoann/agent-layer/secret-guard.ts"
+import { blocked } from "../../agent-layer/secret-guard.ts"
 
 export default Plugin.define({
   id: "yoann.secret-guard",
