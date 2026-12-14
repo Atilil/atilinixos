@@ -34,6 +34,15 @@ reads it. A human reads the docs, a model reads the agents.
 Commit normally using repository conventions, without session links or AI attribution.
 Ask before each push and each PR or MR creation. Never force-push.
 
+## Code quality
+
+- Prefer readability over minor DRY gains. Extract abstractions only when they
+  remove substantial duplication or isolate meaningful logic.
+- Fix lint violations rather than disabling rules. Reserve exclusions for generated code.
+- Split files by responsibility. Avoid creating tiny files without a distinct purpose.
+- Before a structural refactor, present the target file layout and obtain approval.
+  Offer alternatives when a meaningful design choice exists.
+
 ## Repository layout
 
 This directory is the local root of a multi-repo workspace. `nixos/`, `corne/`,
