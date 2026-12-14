@@ -129,20 +129,27 @@ def bypasses_token(segment):
 
 def verdicts(command, depth=0):
     try:
-        lex = shlex.shlex(command, posix=True, punctuation_chars=True)
+        lex = shlex.shlex(command, posix=True, punctuation_chars="();<>|&\n")
+        lex.whitespace = " \t\r"
         lex.whitespace_split = True
         lex.commenters = ""
         tokens = list(lex)
     except ValueError:
-        if re.search(r"\bgh\b", command):
-            yield "deny", "unparsable command calling gh"
+        if re.search(r"\b(gh|git|glab|tea|fj)\b", command):
+            yield "deny", "unparsable Git or forge command"
         return
     segment = []
     for tok in tokens + [";"]:
-        if tok in SEPARATORS or set(tok) <= set(";&|()<>"):
+        if tok in SEPARATORS or set(tok) <= set(";&|()<>\n"):
             if bypasses_token(segment):
                 yield "deny", "GH_TOKEN override"
             for i, t in enumerate(segment):
+                cli = t.rsplit("/", 1)[-1]
+                if cli in {"glab", "tea", "fj"}:
+                    args = segment[i + 1:]
+                    if any(a in {"mr", "pr", "pulls", "pull", "merge-request"} for a in args) and "create" in args:
+                        yield "ask", f"{cli} PR/MR creation"
+                    break
                 if t == "gh" or t.endswith("/gh"):
                     yield gh_verdict(segment[i + 1:])
                     break
@@ -151,9 +158,9 @@ def verdicts(command, depth=0):
                     break
             segment = []
             continue
-        runs_inner = segment[-1:] in (["-c"], ["--command"], ["eval"]) or re.search(r"\$\(|`", tok)
+        runs_inner = segment[-1:] in (["-c"], ["-lc"], ["--command"], ["eval"]) or re.search(r"\$\(|`", tok)
         segment.append(tok)
-        if depth < 3 and runs_inner and re.search(r"\b(gh|git)\s", tok) and tok != command:
+        if depth < 3 and runs_inner and re.search(r"\b(gh|git|glab|tea|fj)\s", tok) and tok != command:
             yield from verdicts(tok, depth + 1)
 
 

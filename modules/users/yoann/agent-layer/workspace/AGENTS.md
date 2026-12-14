@@ -29,6 +29,11 @@ reads it. A human reads the docs, a model reads the agents.
 
 ---
 
+## Git
+
+Commit normally using repository conventions, without session links or AI attribution.
+Ask before each push and each PR or MR creation. Never force-push.
+
 ## Repository layout
 
 This directory is the local root of a multi-repo workspace. `nixos/`, `corne/`,

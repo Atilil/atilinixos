@@ -21,6 +21,8 @@ _: {
 
     home.file = {
       ".pi/agent/AGENTS.md".source = linkLayer "AGENTS.md";
+      ".pi/agent/extensions/gh-guard.ts".source =
+        config.lib.file.mkOutOfStoreSymlink "${flakePath}/modules/users/yoann/pi/gh-guard.ts";
       ".pi/agent/extensions/secret-guard.ts".source =
         config.lib.file.mkOutOfStoreSymlink "${flakePath}/modules/users/yoann/pi/secret-guard.ts";
       ".pi/agent/extensions/nix-guard.ts".source =
