@@ -16,12 +16,15 @@ PROTECTED = re.compile(
     r"proc/(?:self|\d+)/environ|etc/(?:shadow|gshadow)"
     r""")(?=$|[/\s"';&|()<>,:])""", re.I
 )
-GIT_TEXT = re.compile(
-    r"^(?P<prefix>[ \t]*git[ \t]+(?:-C[ \t]+[-\w./]+[ \t]+)?"
-    r"(?:log[ \t]+(?:[-\w./=]+[ \t]+)*--grep|"
-    r"commit[ \t]+(?:[-\w./=]+[ \t]+)*(?:-m|--message))(?:=|[ \t]+))"
-    r"""(?:'[^']*'|"[^"$`\\]*")(?=$|[\s;&|])"""
+GIT_COMMAND = re.compile(
+    r"(?:[-\w./= \t]+&&)*[ \t]*git[ \t]+(?:-C[ \t]+[-\w./]+[ \t]+)?"
+    r"(log|commit)(?=[ \t])"
 )
+GIT_LITERAL = r"""(?:=|[ \t]+)('[^']*'|"[^"$`\\]*")(?=$|[\s;&|])"""
+GIT_ARGUMENT = {
+    "log": re.compile(r"[ \t]+(?:[-\w./=]+[ \t]+)*--grep" + GIT_LITERAL),
+    "commit": re.compile(r"[ \t]+(?:[-\w./=]+[ \t]+)*(?:-m|--message)" + GIT_LITERAL),
+}
 EXECUTABLE = re.compile(
     r"""(?:^|[\s/;&|()`'"<>])(?:sops|age|age-keygen|rage|bao|openbao|vault|rbw|bw|bws|"""
     r"pass|op|gopass|keepassxc-cli|secret-tool|gpg2?|ssh-keygen|ssh-add|"
@@ -47,6 +50,20 @@ MATERIAL = re.compile(r"-----BEGIN [\w ]*PRIVATE KEY-----|AGE-SECRET-KEY-1|Autho
 
 def protected(path):
     return PROTECTED.search(path) or PROTECTED.search(str(Path(path).expanduser().resolve()))
+
+
+def executable_text(text):
+    command = GIT_COMMAND.match(text)
+    if not command:
+        return text
+    argument = GIT_ARGUMENT[command[1]]
+    parts = []
+    start = 0
+    pos = command.end()
+    while match := argument.match(text, pos):
+        parts.append(text[start:match.start(1)])
+        start = pos = match.end()
+    return "".join(parts) + text[start:]
 
 
 def blocked(tool, args):
@@ -76,7 +93,7 @@ def blocked(tool, args):
             return True
         return (
             PROTECTED.search(text) or MANAGER.search(text)
-            or EXECUTABLE.search(GIT_TEXT.sub(r"\g<prefix>", text))
+            or EXECUTABLE.search(executable_text(text))
         )
     url = args.get("url", "")
     return bool(PROTECTED.search(url) or re.search(r"/v1/(?:secret|auth|sys|transit)/", url))

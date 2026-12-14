@@ -50,11 +50,18 @@ function decision(command, block) {
 }
 
 decision("git log --grep='pass arguments' --oneline", false)
+decision("git status && git log --grep='pass arguments'", false)
 decision('git commit -m "fix(cli): pass arguments to the child"', false)
+decision('git commit -m "fix" -m "pass arguments"', false)
 decision("git log --all --grep 'pass arguments'", false)
 decision('git -C fixtures log --grep="pass arguments"', false)
 decision("cat fixtures/secrets.nix", false)
 decision("pass show fixture", true)
+decision("pass show fixture && git log --grep='pass arguments'", true)
+decision("git status && git log --grep='pass arguments' && pass show fixture", true)
+decision('git commit -m "fix" -m "$(pass show fixture)"', true)
+decision('git commit -m "fix" -m "pass arguments"; rbw get fixture', true)
+decision('git commit -m "fix" -m "pass arguments fixtures/.env"', true)
 decision("git log --grep='pass arguments' && pass show fixture", true)
 decision("git commit -m 'pass arguments'; rbw get fixture", true)
 decision('git commit -m "$(pass show fixture)"', true)
