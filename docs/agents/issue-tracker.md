@@ -19,7 +19,7 @@ underlying credentials.
 - **Parent/child**: Forgejo has no sub-issues. Put `Part of #<parent>` at the top of the child body and add the child to a task list in the parent body (`update_issue` with `body`).
 - **Comment**: `create_issue_comment`.
 - **Labels**: `add_issue_labels` / `remove_issue_labels`. A label must exist first (`list_repo_labels`).
-- **Close**: `create_issue_comment` with the result, then `issue_state_change` to `closed`.
+- **Close**: the agent closes tickets it implements. Verify all acceptance criteria, post the result with `create_issue_comment`, then use `issue_state_change` to set the state to `closed`.
 
 ## Pull requests as a triage surface
 
@@ -46,7 +46,15 @@ Used by `/wayfinder`. The **map** is a single issue with **child** issues as tic
 
 ## Pull requests
 
-Branches are pushed with yoann's SSH key; claude opens the PR, yoann reviews and merges it (fast-forward).
+Write PR titles and descriptions in French. Use Conventional Commits in English.
+
+For multi-ticket work, review and fix the integration branch before opening a
+single PR. Include one `Closes #<number>` line per completed ticket. Follow the
+workspace Git approval rules for each push and PR creation.
+
+The agent pushes with yoann's SSH key, opens the PR and addresses yoann's
+review comments on the same branch. Yoann reviews in Forgejo, merges by
+fast-forward and deletes the branch.
 
 - **Open**: `create_pull_request`.
 - **Read**: `get_pull_request_by_index`, `get_pull_request_diff`.
