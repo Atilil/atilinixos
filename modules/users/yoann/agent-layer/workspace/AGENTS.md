@@ -82,9 +82,9 @@ Edit an agent in its harness adapter under `nixos/modules/users/yoann/`:
 
 - Claude Code: `claude/agents/`, linked out of store to `~/.claude/agents/` —
   no rebuild needed.
-- opencode: will live in `opencode/agents/` (NixOS ticket #216).
+- opencode: `opencode/agents/`, linked out of store to `~/.config/opencode/agents/`.
 
-Claude Code agents:
+Agents available in both:
 
 | Agent | Scope |
 |---|---|

@@ -5,7 +5,9 @@ _: {
     pkgs,
     flakePath,
     ...
-  }: {
+  }: let
+    link = path: config.lib.file.mkOutOfStoreSymlink "${flakePath}/modules/users/yoann/${path}";
+  in {
     programs.opencode = {
       enable = true;
       package = pkgs.unstable.opencode;
@@ -40,7 +42,10 @@ _: {
 
     # Out of store, editable without a rebuild. Personal skills need no link:
     # opencode also reads ~/.claude/skills (https://opencode.ai/v2/docs/skills).
-    xdg.configFile."opencode/AGENTS.md".source =
-      config.lib.file.mkOutOfStoreSymlink "${flakePath}/modules/users/yoann/agent-layer/AGENTS.md";
+    xdg.configFile = {
+      "opencode/AGENTS.md".source = link "agent-layer/AGENTS.md";
+      "opencode/agents".source = link "opencode/agents";
+      "opencode/plugins".source = link "opencode/plugins";
+    };
   };
 }
