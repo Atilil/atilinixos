@@ -1,6 +1,16 @@
-# CLAUDE.md
+# AGENTS.md
 
-Instructions for Claude Code at the `~/Projets` workspace root.
+Instructions for any agent working under the `~/Projets` workspace root.
+
+---
+
+## User profile
+
+Former helpdesk technician, 40, retraining into DevOps. Wants to build skills
+across DevOps in general. Enjoys automation, learning new concepts, exploring
+new tools, and homelabbing.
+
+Long-term goal: become an engineer.
 
 ---
 
@@ -10,8 +20,9 @@ Instructions for Claude Code at the `~/Projets` workspace root.
 - **Repository documentation and code comments follow each repo's own
   convention**. Most are French; the NixOS config uses English code comments.
 - **Model-facing instruction files are written in English** — agent definitions
-  under `~/.claude/agents/`, and this file. They are prompts, not documentation:
-  English tokenises more compactly and keeps them portable across assistants.
+  (see *Agents*) and workspace context files like this one. They are prompts,
+  not documentation: English tokenises more compactly and keeps them portable
+  across assistants.
 
 This is not a contradiction: the language a file is *written in* follows who
 reads it. A human reads the docs, a model reads the agents.
@@ -20,10 +31,10 @@ reads it. A human reads the docs, a model reads the agents.
 
 ## Repository layout
 
-This directory is the local root of a multi-repo workspace. `nixos/`,
-`quickdata/`, `corne/` and `jellyfin/` carry their own `CLAUDE.md`; the
-`homelab/` repos have none — their facts live in `README.md`, `docs/` and the
-code (see *Where facts live*).
+This directory is the local root of a multi-repo workspace. `nixos/`, `corne/`,
+`jellyfin/` and `homelab/ops/` carry their own context file (`AGENTS.md`, or
+`CLAUDE.md` until migrated); the other `homelab/` repos have none — their facts
+live in `README.md`, `docs/` and the code (see *Where facts live*).
 
 The `homelab/` infrastructure repos are listed in `homelab/ops/mani.yaml`, the
 source of truth for their paths and remotes.
@@ -31,7 +42,7 @@ source of truth for their paths and remotes.
 | Repo | Remote | Contents |
 |---|---|---|
 | `homelab/.github/` | `github.com:atilili-homelab/.github` | GitHub organisation profile README |
-| `nixos/` | `forge.macopla.com:yoann/NixOS` | Laptop config: NixOS, Hyprland, home-manager; also deploys this file and the agents |
+| `nixos/` | `forge.macopla.com:yoann/NixOS` | Laptop config: NixOS, Hyprland, home-manager; also hosts the agent layer (this file, global context, skills) and the agents |
 | `notes/` | `gitlab.com:atilili/notes` | Obsidian vault (working notes) |
 | `wiki/` | `gitlab.com:atilili/wiki` | BookStack documentation export |
 | `quickdata/` | local | NocoDB infrastructure project |
@@ -53,8 +64,8 @@ troubleshooting notes — lives in `notes/` (Obsidian vault).
 
 ## Where facts live
 
-A repository's facts live in that repository: its `CLAUDE.md`, `README.md` and
-`docs/`, then the code itself (machines in `homelab/opentofu/proxmox/*.tfvars`,
+A repository's facts live in that repository: its `AGENTS.md` (or `CLAUDE.md`),
+`README.md` and `docs/`, then the code itself (machines in `homelab/opentofu/proxmox/*.tfvars`,
 groups in `homelab/ansible/inventory/`, services in
 `homelab/docker/komodo/stacks.toml`). There is no central facts file.
 
@@ -65,8 +76,15 @@ copy is worse than looking the fact up.
 
 ## Agents
 
-Agents live in `~/.claude/agents/`, linked out of store from
-`nixos/modules/users/yoann/claude/agents/` — edit them there, no rebuild needed.
+Agents are native to each harness, with no shared format: an agent written for
+one harness is ported to the others by hand (`nixos/docs/adr/0004-agent-layer.md`).
+Edit an agent in its harness adapter under `nixos/modules/users/yoann/`:
+
+- Claude Code: `claude/agents/`, linked out of store to `~/.claude/agents/` —
+  no rebuild needed.
+- opencode: will live in `opencode/agents/` (NixOS ticket #216).
+
+Claude Code agents:
 
 | Agent | Scope |
 |---|---|
@@ -78,4 +96,4 @@ An open question needing several sources reconciled → research.
 
 ---
 
-**Last updated:** 2026-12-12
+**Last updated:** 2026-12-14

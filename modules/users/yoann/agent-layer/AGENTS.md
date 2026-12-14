@@ -1,12 +1,3 @@
-# Profil
-
-Ancien technicien helpdesk de 40 ans en reconversion DevOps.
-Je souhaiter monter en compétences sur les domaines devops en géneral
-J'aime l'automatisation, apprendre de nouveau concept,
-explorer de nouveaux outils et le homelabing
-
-Objectif long terme : devenir ingénieur.
-
 # Comment me parler
 
 - Toujours en français.
