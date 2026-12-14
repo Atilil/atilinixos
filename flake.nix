@@ -24,6 +24,10 @@
     };
     import-tree.url = "github:vic/import-tree/v0.3.0";
     luciole.url = "github:noctalia-dev/luciole/cachix";
+    mattpocock-skills = {
+      url = "github:mattpocock/skills";
+      flake = false;
+    };
     nix-index-database = {
       url = "github:nix-community/nix-index-database";
       inputs.nixpkgs.follows = "nixpkgs";
