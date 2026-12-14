@@ -7,14 +7,8 @@ which has write access to this repo. The server is declared user-wide in
 home-manager (`modules/users/yoann/claude/package.nix`) and needs the OpenBao
 session opened by `use openbao` in `.envrc`.
 
-For what the MCP server does not cover, fall back to the REST API with `curl`
-and `jq`. The token is read inline from OpenBao's HTTP API (`bao` is not
-installed on PATH), so it is never exported to the shell environment:
-
-```bash
-tok() { curl -fsS -H "X-Vault-Token: $(cat ~/.vault-token)" "$BAO_ADDR/v1/secret/data/claude/forgejo" | jq -r .data.data.token; }
-curl -fsS -H "Authorization: token $(tok)" https://forge.macopla.com/api/v1/repos/yoann/NixOS/<endpoint> | jq
-```
+If MCP does not cover an operation, leave it to yoann. Never retrieve the
+underlying credentials.
 
 ## Conventions
 

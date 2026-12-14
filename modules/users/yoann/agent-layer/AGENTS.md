@@ -9,5 +9,6 @@
 
 # Garde-fous techniques
 
+- Ne manipule jamais directement de secrets, quel que soit leur support ou leur gestionnaire. Laisse-moi exécuter les opérations qui les concernent. Tu peux consulter leurs déclarations et utiliser les services déjà authentifiés sans accéder aux secrets eux-mêmes.
 - Avant de modifier un fichier sensible, vérifie d'abord.
 - Pas de modification destructive sans validation explicite.

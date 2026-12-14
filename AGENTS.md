@@ -9,8 +9,6 @@ pour yoann, Plasma pour audrey et maria, home-manager intégré à NixOS. Framew
 ```bash
 nh os switch            # rebuild (~10 min à froid) ; --dry pour valider sans activer ; --update pour bumper les inputs
 nh os boot              # changements dbus/systemd : effet au reboot
-sops modules/nix/sops/secrets.yaml           # secrets système (clé age : ~/.config/sops/age/keys.txt)
-sops modules/users/yoann/sops/secrets.yaml   # secrets de yoann
 nix run $NH_OS_FLAKE#write-flake             # regénérer flake.nix après ajout/suppression d'inputs
 alejandra --exclude $NH_OS_FLAKE/flake.nix $NH_OS_FLAKE   # devshell ; --exclude nu (sans chemin absolu) est ignoré en silence
 ```
