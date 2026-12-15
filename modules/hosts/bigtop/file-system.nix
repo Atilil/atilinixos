@@ -52,18 +52,7 @@ _: {
       ];
   in {
     fileSystems =
-      {
-        "/" = {
-          device = "/dev/disk/by-label/NIXROOT";
-          fsType = "ext4";
-        };
-
-        "/boot" = {
-          device = "/dev/disk/by-label/NIXBOOT";
-          fsType = "vfat";
-        };
-      }
-      // lib.mapAttrs (_: device: {
+      lib.mapAttrs (_: device: {
         inherit device;
         fsType = "nfs4";
         options = nfsOptions;
@@ -88,11 +77,5 @@ _: {
           }
       )
       (nfsShares // smbShares);
-    swapDevices = [
-      {
-        device = "/var/lib/swapfile";
-        size = 16 * 1024;
-      }
-    ];
   };
 }

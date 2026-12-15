@@ -1,6 +1,12 @@
 # Local transcription on bigtop
 
-Boot the `transcription` specialisation. As your regular user, work from a
+Boot the `transcription` specialisation for a text console and SSH, without
+the desktop, Home Manager or network shares. Use a system-wide NetworkManager
+connection that comes up before login. From the admin network (`10.86.0.0/16`),
+connect with `ssh yoann@bigtop` using the configured admin key. SSH accepts
+neither root nor password logins. The regular boot keeps the desktop.
+
+As `yoann`, work from a
 fresh local checkout of `retranscription` (tested at `5d46c71`). Bring the
 code and `requirements.txt` to bigtop separately from the Nix configuration.
 Keep recordings and results in the checkout's ignored `local/` directory.
@@ -28,7 +34,8 @@ and NVML, C++ runtime and zlib; the locked wheels provide cuBLAS and cuDNN.
 
 ## Qualify the RTX 4080 offline
 
-Disconnect networking and use an otherwise idle GPU. Use a new output
+Log in at the local console before disconnecting networking: disconnecting
+will also terminate SSH access. Use an otherwise idle GPU and a new output
 directory for each trial.
 
 ```bash
