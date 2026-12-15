@@ -1,10 +1,14 @@
 # Local transcription on bigtop
 
-Boot the `transcription` specialisation for a text console and SSH, without
-the desktop, Home Manager or network shares. Use a system-wide NetworkManager
-connection that comes up before login. From the admin network (`10.86.0.0/16`),
-connect with `ssh yoann@bigtop` using the configured admin key. SSH accepts
-neither root nor password logins. The regular boot keeps the desktop.
+Both the regular desktop and the `transcription` specialisation accept
+`ssh yoann@bigtop` from the admin network (`10.86.0.0/16`) using the configured
+admin key. SSH accepts neither root nor password logins. Use a system-wide
+NetworkManager connection that comes up before login.
+
+To boot once without the desktop, Home Manager or network shares, run
+`sudo bootctl list` over SSH and copy the `transcription` entry ID for the
+desired generation. Run `sudo systemctl reboot --boot-loader-entry=<ID>`,
+then reconnect over SSH. This leaves Windows as the default boot entry.
 
 As `yoann`, work from a
 fresh local checkout of `retranscription` (tested at `5d46c71`). Bring the

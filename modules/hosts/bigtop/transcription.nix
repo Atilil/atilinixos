@@ -27,9 +27,6 @@
         hostName = parent.networking.hostName;
         networkmanager.enable = true;
         nftables.enable = true;
-        firewall.extraInputRules = ''
-          ip saddr 10.86.0.0/16 tcp dport 22 accept
-        '';
       };
 
       sops = {
@@ -46,18 +43,6 @@
           extraGroups = ["wheel" "video" "render"];
           hashedPasswordFile = config.sops.secrets.yoann_password.path;
           openssh.authorizedKeys.keys = parent.users.users.yoann.openssh.authorizedKeys.keys;
-        };
-      };
-      services.openssh = {
-        enable = true;
-        openFirewall = false;
-        authorizedKeysInHomedir = false;
-        settings = {
-          AllowUsers = ["yoann"];
-          PermitRootLogin = "no";
-          AuthenticationMethods = "publickey";
-          PasswordAuthentication = false;
-          KbdInteractiveAuthentication = false;
         };
       };
 

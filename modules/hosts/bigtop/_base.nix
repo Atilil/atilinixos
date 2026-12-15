@@ -1,5 +1,37 @@
-{pkgs, ...}: {
+{
+  config,
+  pkgs,
+  ...
+}: let
+  adminNet = "10.86.0.0/16";
+in {
   imports = [./_hardware.nix];
+
+  services.openssh = {
+    enable = true;
+    openFirewall = false;
+    authorizedKeysInHomedir = false;
+    settings = {
+      AllowUsers = ["yoann"];
+      PermitRootLogin = "no";
+      AuthenticationMethods = "publickey";
+      PasswordAuthentication = false;
+      KbdInteractiveAuthentication = false;
+    };
+  };
+
+  networking.firewall =
+    if config.networking.nftables.enable
+    then {
+      extraInputRules = ''
+        ip saddr ${adminNet} tcp dport 22 accept
+      '';
+    }
+    else {
+      extraCommands = ''
+        iptables -A nixos-fw -p tcp -s ${adminNet} --dport 22 -j nixos-fw-accept
+      '';
+    };
 
   boot.loader = {
     systemd-boot = {
