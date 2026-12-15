@@ -10,8 +10,8 @@ To boot once without the desktop, Home Manager or network shares, run
 desired generation. Run `sudo systemctl reboot --boot-loader-entry=<ID>`,
 then reconnect over SSH. This leaves Windows as the default boot entry.
 
-As `yoann`, use a fresh checkout or transfer just the runtime files from
-the development machine. For the latter, run from `retranscription`:
+As `yoann`, transfer just the runtime files from the development machine.
+Run in Bash from `retranscription`. Continue only if `diff` exits successfully:
 
 ```bash
 rev=5d46c712498b7e0e4e335a2b46a17ae265d28f8d
