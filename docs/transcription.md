@@ -10,10 +10,19 @@ To boot once without the desktop, Home Manager or network shares, run
 desired generation. Run `sudo systemctl reboot --boot-loader-entry=<ID>`,
 then reconnect over SSH. This leaves Windows as the default boot entry.
 
-As `yoann`, work from a
-fresh local checkout of `retranscription` (tested at `5d46c71`). Bring the
-code and `requirements.txt` to bigtop separately from the Nix configuration.
-Keep recordings and results in the checkout's ignored `local/` directory.
+As `yoann`, use a fresh checkout or transfer just the runtime files from
+the development machine. For the latter, run from `retranscription`:
+
+```bash
+rev=5d46c712498b7e0e4e335a2b46a17ae265d28f8d
+git archive "$rev" gpu_cli.py transcribe.py requirements.txt |
+  ssh yoann@bigtop 'umask 077; mkdir ~/transcription-239 && cd ~/transcription-239 && tar xf -'
+diff <(git rev-parse "$rev:gpu_cli.py" "$rev:transcribe.py" "$rev:requirements.txt") \
+     <(ssh yoann@bigtop 'cd ~/transcription-239 && git hash-object gpu_cli.py transcribe.py requirements.txt')
+```
+
+Run the remaining commands on bigtop in the project directory. Keep
+recordings and results under `local/`.
 
 ## Prepare online
 
@@ -36,11 +45,13 @@ for inference. No virtual environment activation or shell exports are needed.
 Only `transcription` sets the library path: NixOS provides the NVIDIA driver
 and NVML, C++ runtime and zlib; the locked wheels provide cuBLAS and cuDNN.
 
-## Qualify the RTX 4080 offline
+## Run from the local model cache
 
-Log in at the local console before disconnecting networking: disconnecting
-will also terminate SSH access. Use an otherwise idle GPU and a new output
-directory for each trial.
+For a headless trial over SSH, keep networking connected. The CLI sets
+`HF_HUB_OFFLINE=1` and loads the pinned snapshot with `local_files_only=True`.
+This tests local model loading, not network isolation. For a disconnected
+trial, log in at the local console before disconnecting networking.
+Use an otherwise idle GPU and a new output directory for each trial.
 
 ```bash
 nvidia-smi
