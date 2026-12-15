@@ -4,10 +4,13 @@ _: {
       lib,
       pkgs,
       ...
-    }: {
+    }: let
+      python = pkgs.python312;
+      interpreter = "bin/python${python.pythonVersion}";
+    in {
       environment.systemPackages = [
         (pkgs.linkFarm "transcription-python" {
-          "bin/python3.12" = "${pkgs.python312}/bin/python3.12";
+          ${interpreter} = "${python}/${interpreter}";
         })
         pkgs.uv
         (pkgs.writeShellApplication {
@@ -23,7 +26,7 @@ _: {
               exit 1
             fi
 
-            for dir in "$PWD"/.venv/lib/python3.12/site-packages/nvidia/*/lib; do
+            for dir in "$PWD"/.venv/${python.sitePackages}/nvidia/*/lib; do
               if [[ -d "$dir" ]]; then
                 LD_LIBRARY_PATH+=":$dir"
               fi
