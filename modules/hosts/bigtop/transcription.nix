@@ -12,6 +12,8 @@
     }: let
       python = pkgs.python312;
       interpreter = "bin/python${python.pythonVersion}";
+      # The shared home keeps the desktop's .bashrc even without Home Manager activation.
+      shell = parent.home-manager.users.yoann.programs;
     in {
       imports = [
         ./_base.nix
@@ -47,6 +49,15 @@
       };
 
       environment.systemPackages = [
+        shell.bat.package
+        shell.direnv.package
+        shell.eza.package
+        shell.fzf.package
+        shell.lazygit.package
+        shell.starship.package
+        shell.yazi.package
+        shell.zoxide.package
+        pkgs.nh
         pkgs.curl
         pkgs.gitMinimal
         (pkgs.linkFarm "transcription-python" {
