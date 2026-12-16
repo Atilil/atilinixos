@@ -17,6 +17,7 @@
     in {
       imports = [
         ./_base.nix
+        ./_gpu-runner.nix
         "${modulesPath}/profiles/minimal.nix"
         inputs.sops-nix.nixosModules.sops
       ];
