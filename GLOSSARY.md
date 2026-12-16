@@ -41,6 +41,20 @@ _Avoid_: hardware config
 A person with an account on one or more hosts; their aspect carries their own choices and preferences.
 _Avoid_: account, home
 
+## Desktop
+
+**Output**:
+A screen the compositor drives as part of the desktop, identified by its make, model and serial rather than by the port it is plugged into.
+_Avoid_: display, monitor, screen
+
+**Primary output**:
+The output a host's desk is organised around: named workspaces live there whenever it is present, and fall back to another output otherwise.
+_Avoid_: main screen, main monitor
+
+**Named workspace**:
+A workspace that always exists under a fixed name and is dedicated to one use, with a home output it returns to when that output is present.
+_Avoid_: special workspace, fixed workspace
+
 ## Delivery
 
 **Toplevel**:
