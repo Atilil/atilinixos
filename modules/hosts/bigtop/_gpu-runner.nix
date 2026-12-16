@@ -1,5 +1,5 @@
-# Forgejo runner for GPU jobs, registered on yoann/retranscription only.
-# bigtop is not always on, so jobs targeting `gpu` must stay optional.
+# Registered on yoann/retranscription only: the UUID comes from that repository's
+# runner settings. bigtop is not always on, so jobs targeting `gpu` must stay optional.
 {
   config,
   pkgs,
@@ -17,6 +17,7 @@
       };
     };
     secrets.server.connections.default.token_url = config.sops.secrets.forgejo_runner_gpu_token.path;
+    # Setting this replaces the module default, which is repeated before the NVIDIA tools.
     hostPackages = with pkgs; [
       bash
       coreutils
@@ -29,6 +30,10 @@
     ];
   };
 
-  # The module's DynamicUser only makes /home read-only.
-  systemd.services.forgejo-runner-gpu.serviceConfig.ProtectHome = true;
+  systemd.services.forgejo-runner-gpu = {
+    # CUDA programs look up libcuda here; the service PATH and environment exclude system paths.
+    environment.LD_LIBRARY_PATH = "/run/opengl-driver/lib";
+    # Host-mode jobs must not read /home; DynamicUser alone leaves it read-only.
+    serviceConfig.ProtectHome = true;
+  };
 }
