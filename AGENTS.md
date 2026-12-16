@@ -69,7 +69,7 @@ Decisions: `docs/adr/`.
 - Classes: `os` and `homeManager`. Write `os`, never `nixos`.
 - Use kebab-case aspect names matching the filename. Exceptions: the **bundles**
   `shell`, `dev` and `ai` have one file per tool and are included as a whole.
-  Files in multi-file aspects (`hyprland/`, `nvf/`, `noctalia/`, `kitty/`)
+  Files in multi-file aspects (`hyprland/`, `umbriel/`, `nvf/`, `noctalia/`, `kitty/`)
   contribute to the same aspect, not sub-aspects.
 - **Where to include**: include an aspect in one place. Include `os`-only
   aspects on the host. Include aspects with `homeManager` on the user;
