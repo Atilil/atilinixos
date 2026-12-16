@@ -12,7 +12,7 @@ layout splits
 enabled_layouts splits,stack
 cd /home/yoann/Projets/jellyfin/jellytag/
 
-launch --title=jellytag-lazygit kitten run-shell direnv exec . claude --continue
+launch --title=jellytag-claude kitten run-shell direnv exec . claude --continue
 
 # Git tab
 new_tab [Lazygit]
