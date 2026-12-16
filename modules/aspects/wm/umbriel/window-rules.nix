@@ -25,6 +25,15 @@ _: {
         };
       }
       {
+        # Fenêtres lancées avec la classe center-float : flottantes, centrées, 80 % × 80 %
+        match.app_id = "^center-float$";
+        default_floating = true;
+        default_floating_size = {
+          width = 0.8;
+          height = 0.8;
+        };
+      }
+      {
         # Picture-in-Picture flottant, en bas à droite, épinglé sur tous les espaces
         match.title = "^(Picture-in-Picture|Picture in picture)$";
         default_floating = true;
