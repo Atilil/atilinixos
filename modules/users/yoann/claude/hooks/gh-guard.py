@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 # PreToolUse(Bash): GH_TOKEN can write (public_repo) but only issue, label and pull request
 # creation writes are allowed, each one confirmed by the user; every other GitHub write is blocked.
-# git push uses the user's SSH key, so GH_TOKEN's scopes do not limit it: each push is confirmed,
-# and pushes that rewrite or delete remote refs are blocked on every remote, protected or not.
+# git push uses the user's SSH key, so GH_TOKEN's scopes do not limit it: pushes that rewrite or
+# delete remote refs are blocked on every remote, protected or not. A push that names only topic
+# branches goes through, since the forge protects the default branch and the user reviews each PR;
+# any push that may reach the default branch (implicit refspec, HEAD, --all) is confirmed.
 import json
 import re
 import shlex
@@ -29,6 +31,9 @@ SEPARATORS = {";", "&&", "||", "|", "&", "(", ")", "\n", "|&"}
 PUSH_DENY_FLAGS = {"--force", "--force-with-lease", "--force-if-includes", "--delete",
                    "--mirror", "--prune"}
 PUSH_DENY_SHORT = set("fd")
+PUSH_VALUE_FLAGS = {"-o", "--push-option", "--repo", "--receive-pack", "--exec"}
+PUSH_ALL_FLAGS = {"--all", "--branches", "--tags"}
+DEFAULT_BRANCHES = {"main", "master", "HEAD"}
 TOKEN_VARS = {"GH_TOKEN", "GITHUB_TOKEN"}
 TOKEN_ASSIGN = re.compile(r"^(GH_TOKEN|GITHUB_TOKEN)=")
 HEREDOC = re.compile(r"<<-?\s*(['\"]?)(\w+)\1")
@@ -87,7 +92,25 @@ def push_verdict(args):
             return "deny", f"git push {a}"
         if a.startswith(("+", ":")):
             return "deny", f"git push refspec {a}"
+    if topic_only(args):
+        return "allow", ""
     return "ask", " ".join(["git push", *args])
+
+
+def topic_only(args):
+    positional, i = [], 0
+    while i < len(args):
+        a = args[i]
+        if a in PUSH_VALUE_FLAGS:
+            i += 1
+        elif a in PUSH_ALL_FLAGS:
+            return False
+        elif not a.startswith("-"):
+            positional.append(a)
+        i += 1
+    refspecs = positional[1:]
+    destinations = [r.split(":")[-1].removeprefix("refs/heads/") for r in refspecs]
+    return bool(destinations) and all(d and d not in DEFAULT_BRANCHES for d in destinations)
 
 
 def git_verdict(args):
@@ -171,7 +194,7 @@ def main():
     asked = [why for v, why in results if v == "ask"]
     if denied:
         print(f"Blocked by gh-guard: {', '.join(denied)}. Only issue, label and PR creation writes "
-              "and plain pushes are allowed; give the user the command instead.", file=sys.stderr)
+              "and non-forced pushes are allowed; give the user the command instead.", file=sys.stderr)
         sys.exit(2)
     if asked:
         print(json.dumps({"hookSpecificOutput": {
