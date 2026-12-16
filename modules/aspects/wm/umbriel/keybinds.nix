@@ -154,6 +154,11 @@ _: {
         action = "overview-toggle";
         repeat = false;
       };
+      # Vue étalée : toutes les fenêtres de tous les espaces côte à côte
+      "Mod+Shift+O" = {
+        action = "overview-toggle spread";
+        repeat = false;
+      };
 
       # --- Espaces de travail ---
       # Aller à l'espace N

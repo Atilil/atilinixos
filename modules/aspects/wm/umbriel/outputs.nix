@@ -55,14 +55,18 @@ _: {
       (lib.attrNames osConfig.machine.outputs);
   in {
     programs.umbriel.settings = {
-      output =
-        lib.mapAttrs (_name: o: {
+      output = lib.mapAttrs (_name: o:
+        {
           mode = "${toString o.width}x${toString o.height}@${toString o.refresh}";
           position = [o.x o.y];
           inherit (o) scale;
           focus_at_startup = o.primary;
+        }
+        # Écran intégré du portable : chaque nouvelle colonne prend toute la largeur (monocle)
+        // lib.optionalAttrs o.internal {
+          layout.scrolling.default_extent_fraction = 1.0;
         })
-        osConfig.machine.outputs;
+      osConfig.machine.outputs;
 
       # Umbriel also runs the command matching the lid state at startup. The
       # marker tells comms.nix that the login lid event has been handled.

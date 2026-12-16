@@ -39,6 +39,11 @@ _: {
               default = false;
               description = "Output the user switches on and off by hand.";
             };
+            internal = lib.mkOption {
+              type = lib.types.bool;
+              default = false;
+              description = "Built-in panel of a laptop.";
+            };
           };
         });
         default = {};

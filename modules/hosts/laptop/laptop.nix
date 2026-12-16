@@ -55,6 +55,7 @@
           height = 1080;
           refresh = 60;
           x = -1920;
+          internal = true;
         };
         "LG Electronics 38GN950 307NTDV46930" = {
           width = 3840;
