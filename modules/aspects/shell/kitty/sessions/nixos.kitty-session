@@ -14,7 +14,7 @@ layout splits
 enabled_layouts splits,stack
 cd /home/yoann/Projets/nixos
 
-launch --title=nixos-lazygit kitten run-shell direnv exec . claude --continue
+launch --title=nixos-claude kitten run-shell direnv exec . claude --continue
 
 # Git tab
 new_tab [Lazygit]
