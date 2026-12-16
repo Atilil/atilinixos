@@ -16,8 +16,22 @@ Long-term goal: become an engineer.
 
 ## Git
 
-Commit normally using repository conventions, without session links or AI attribution.
-Ask before each push and each PR or MR creation. Never force-push.
+For requested changes, create a dedicated worktree and topic branch without
+asking. Commit without confirmation using repository conventions, without
+session links or AI attribution.
+
+Before publishing, check the target repository's `main` branch protection
+directly on the forge. Apply the same rule to every review update:
+
+- If the forge confirms protection, push the topic branch and open a PR/MR
+  to `main` without asking. Share the link and stop for human review.
+- If protection is absent or unverified, or the target is not `main`, ask
+  before each push and each PR/MR creation.
+
+When asked to address review feedback, read the review on the forge, test
+the fixes and commit them on the same branch. Update the existing PR/MR.
+Leave approval and merge to the user. Never push directly to `main`,
+force-push or change branch protections.
 
 ## Code quality
 
