@@ -32,7 +32,7 @@ _: {
           HandlePowerKey = "suspend";
           HandlePowerKeyLongPress = "poweroff";
           HandleLidSwitch = "suspend";
-          HandleLidSwitchExternalPower = "lock";
+          HandleLidSwitchExternalPower = "suspend";
           HandleLidSwitchDocked = "ignore";
         };
       };

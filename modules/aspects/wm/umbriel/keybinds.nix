@@ -88,8 +88,6 @@ _: {
       "Mod+Shift+J" = "window-move-down";
       "Mod+Shift+K" = "window-move-up";
       "Mod+Shift+L" = "column-move-right";
-      # Focus sur la fenêtre suivante
-      "Mod+F1" = "window-focus-next";
 
       # --- État des fenêtres et disposition ---
       # Bascule flottante / en mosaïque
