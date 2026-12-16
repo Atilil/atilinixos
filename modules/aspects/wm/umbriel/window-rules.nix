@@ -25,7 +25,7 @@ _: {
         };
       }
       {
-        # Fenêtres lancées avec la classe center-float : flottantes, centrées, 80 % × 80 %
+        # Fenêtres lancées avec la classe center-float : flottantes, centrées, à 80 % de la largeur et de la hauteur
         match.app_id = "^center-float$";
         default_floating = true;
         default_floating_size = {
