@@ -41,7 +41,7 @@ source of truth for their paths and remotes.
 | Repo | Remote | Contents |
 |---|---|---|
 | `homelab/.github/` | `github.com:atilili-homelab/.github` | GitHub organisation profile README |
-| `nixos/` | `forge.macopla.com:yoann/NixOS` | Laptop config: NixOS, Hyprland, home-manager; also hosts the agent layer (this file, global context, skills) and the agents |
+| `nixos/` | `forge.macopla.com:yoann/NixOS` | Laptop config: NixOS, Umbriel, home-manager; also hosts the agent layer (this file, global context, skills) and the agents |
 | `notes/` | `gitlab.com:atilili/notes` | Obsidian vault (working notes) |
 | `wiki/` | `gitlab.com:atilili/wiki` | BookStack documentation export |
 | `quickdata/` | local | NocoDB infrastructure project |
@@ -95,4 +95,4 @@ An open question needing several sources reconciled → research.
 
 ---
 
-**Last updated:** 2026-12-14
+**Last updated:** 2026-12-16

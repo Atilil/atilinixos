@@ -56,8 +56,7 @@
 
         # Which apps Noctalia themes; each needs its own wiring (see btop.nix,
         # messaging.nix, theme.nix). The palette itself is picked in the GUI.
-        # Compositor templates are added by the compositor aspect (hyprland/theme.nix,
-        # umbriel/appearance.nix).
+        # The compositor template is added by the compositor aspect (umbriel/appearance.nix).
         theme.templates = {
           builtin_ids = ["btop" "gtk3" "gtk4" "kitty" "luciole" "qt" "starship"];
           community_ids = ["zen-browser" "telegram" "neovim" "zed" "steam" "thunderbird" "yazi"];

@@ -10,8 +10,8 @@ Hosts and their users are declared in `modules/nix/den/den.nix`; each host's own
 
 | Host | Users | Desktop |
 |---|---|---|
-| `laptop` | yoann, audrey | Hyprland / Umbriel (yoann), Plasma (audrey) |
-| `bigtop` | yoann | Hyprland / Umbriel |
+| `laptop` | yoann, audrey | Umbriel (yoann), Plasma (audrey) |
+| `bigtop` | yoann | Umbriel |
 | `ideapad` | maria | Plasma |
 
 Each user's choices (aspects included, account settings) live in `modules/users/<user>/`.

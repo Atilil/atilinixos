@@ -11,7 +11,6 @@ in {
       batteries.primary-user
       (batteries.user-shell "zsh")
       aspects.shell
-      aspects.hyprland
       aspects.umbriel
       aspects.dev
       aspects.ai

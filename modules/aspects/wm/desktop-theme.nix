@@ -1,6 +1,6 @@
 _: {
   # Compositor-agnostic look: GTK/Qt theme and cursor. Compositor-specific bits
-  # (hyprcursor, Noctalia compositor templates) stay in the compositor aspect.
+  # (Noctalia compositor template) stay in the compositor aspect.
   den.aspects.desktop-theme.homeManager = {pkgs, ...}: {
     xdg.systemDirs.data = ["${pkgs.adw-gtk3}/share"];
 

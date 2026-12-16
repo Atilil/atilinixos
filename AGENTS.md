@@ -1,7 +1,7 @@
 # AGENTS.md — nixos
 
 NixOS configuration for `laptop`, `bigtop` (desktop) and `ideapad` (maria's laptop).
-Yoann uses Umbriel or Hyprland; audrey and maria use Plasma. Home Manager is
+Yoann uses Umbriel; audrey and maria use Plasma. Home Manager is
 integrated into NixOS. The framework is **denful/den** (Dendritic pattern:
 flake-parts + import-tree).
 
@@ -75,7 +75,7 @@ Decisions: `docs/adr/`.
 - Classes: `os` and `homeManager`. Write `os`, never `nixos`.
 - Use kebab-case aspect names matching the filename. Exceptions: the **bundles**
   `shell`, `dev` and `ai` have one file per tool and are included as a whole.
-  Files in multi-file aspects (`hyprland/`, `umbriel/`, `nvf/`, `noctalia/`, `kitty/`)
+  Files in multi-file aspects (`umbriel/`, `nvf/`, `noctalia/`, `kitty/`)
   contribute to the same aspect, not sub-aspects.
 - **Where to include**: include an aspect in one place. Include `os`-only
   aspects on the host. Include aspects with `homeManager` on the user;
@@ -113,15 +113,11 @@ Decisions: `docs/adr/`.
   in `nix/sops/`; personal API tokens belong in `users/<user>/sops/`.
   Third-party CLI wrappers use `symlinkJoin` and `wrapProgram --run` to load
   credentials at runtime (see `aspects/dev/rbw.nix` and `users/yoann/claude/package.nix`).
-- **UWSM**: the Home Manager side of `wm/hyprland/hyprland.nix` requires
-  `package = null`, `portalPackage = null` and `systemd.enable = false`.
-  NixOS manages `withUWSM`.
 - **Keyboard**: the host's `services.xserver.xkb` sets the greeter layout and
   session defaults, primary user first (laptop `us,fr`, bigtop `us`, ideapad `fr`).
-  Users can override them: yoann in Umbriel and Hyprland (`users/yoann/keyboard.nix`),
+  Users can override them: yoann in Umbriel (`users/yoann/keyboard.nix`),
   audrey in Plasma (`audrey.nix`).
 - **Displays**: Umbriel reads `machine.outputs` (inspect with `umbriel outputs`).
-  For Hyprland, see `wm/hyprland/monitors.nix`.
 - **Umbriel tracks the `cachix` branch** rather than a release. Lock updates can
   change the interface. For example, a bare number denotes a *named* workspace;
   use `--index N` for positions.
@@ -135,10 +131,13 @@ Decisions: `docs/adr/`.
   `.forgejo/scripts/nix-changed.sh`. Deploy reuses the PR evaluation cache;
   merge by fast-forward.
 - **SSH**: disabled on laptop, enabled on ideapad (`remote-access`).
-- **Greeter**: the `greeter` aspect sets defaults (Hyprland session, user yoann,
+- **Greeter**: the `greeter` aspect sets defaults (Umbriel session, user yoann,
   KWallet) with `mkDefault`. Hosts only declare overrides. Extra patches in
   `greeter.extraPatches` (ideapad) apply after `layout-user-session`.
   A host that selects a cursor installs its package in `systemPackages`.
+- **Plasma sessions**: an overlay in `wm/plasma.nix` strips the X11 session
+  from `plasma-workspace.sessions`. Never `mkForce`
+  `services.displayManager.sessionPackages`: it drops the other aspects' sessions.
 - **Claude Code**: leave `programs.claude-code.settings` and `context` unset
   because Home Manager would make them read-only. Settings invoke commands
   from PATH (`claude-hud`) or `~/.claude/hooks/<script>`, never `/nix/store`.
