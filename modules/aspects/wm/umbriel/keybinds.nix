@@ -68,22 +68,12 @@ _: {
       };
 
       # --- Focus et déplacement ---
-      # Focus vers la gauche / bas / haut / droite (flèches)
-      "Mod+Left" = "window-focus-left";
-      "Mod+Down" = "window-focus-down";
-      "Mod+Up" = "window-focus-up";
-      "Mod+Right" = "window-focus-right";
-      # Idem en style vim (h j k l)
+      # Focus vers la gauche / bas / haut / droite (flèches réservées aux outputs)
       "Mod+H" = "window-focus-left";
       "Mod+J" = "window-focus-down";
       "Mod+K" = "window-focus-up";
       "Mod+L" = "window-focus-right";
-      # Deplace vers la gauche / bas / haut / droite (flèches)
-      "Mod+Shift+Left" = "column-move-left";
-      "Mod+Shift+Down" = "window-move-down";
-      "Mod+Shift+Up" = "window-move-up";
-      "Mod+Shift+Right" = "column-move-right";
-      # Idem en style vim (h j k l)
+      # Déplace vers la gauche / bas / haut / droite
       "Mod+Shift+H" = "column-move-left";
       "Mod+Shift+J" = "window-move-down";
       "Mod+Shift+K" = "window-move-up";
@@ -105,34 +95,18 @@ _: {
         action = "window-toggle-pinned";
         repeat = false;
       };
-      # Agrandit jusqu'aux bords de l'écran (sans marges ni bordures)
-      "Mod+M" = {
-        action = "window-toggle-maximize-to-edges";
-        repeat = false;
-      };
       # Plein écran
       "Mod+F" = {
         action = "window-toggle-fullscreen";
-        repeat = false;
-      };
-      # Agrandit dans la disposition (garde barres et marges)
-      "Mod+Ctrl+F" = {
-        action = "window-toggle-maximize";
         repeat = false;
       };
       # Fait défiler les largeurs prédéfinies (layout.extent_presets)
       "Mod+R" = "window-cycle-primary-extent";
       # Idem en sens inverse
       "Mod+Shift+R" = "window-cycle-primary-extent-back";
-      # Réduit / agrandit la largeur de 2 %
-      "Mod+Minus" = "window-modify-primary-extent -0.02";
-      "Mod+Equal" = "window-modify-primary-extent +0.02";
-      # Réduit / agrandit la hauteur de 2 %
-      "Mod+Ctrl+Minus" = "window-modify-secondary-extent -0.02";
-      "Mod+Ctrl+Equal" = "window-modify-secondary-extent +0.02";
-      # Absorbe la fenêtre dans la colonne de gauche / droite
-      "Mod+Comma" = "window-consume-left";
-      "Mod+Period" = "window-consume-right";
+      # Réduit / agrandit la largeur de 2 % (touches < et >, voisines sur le Miryoku)
+      "Mod+Comma" = "window-modify-primary-extent -0.02";
+      "Mod+Period" = "window-modify-primary-extent +0.02";
       # Attire dans la colonne la fenêtre de gauche / droite
       "Mod+Ctrl+H" = "window-consume-or-expel-left";
       "Mod+Ctrl+L" = "window-consume-or-expel-right";
@@ -142,8 +116,6 @@ _: {
         repeat = false;
       };
       # Onglet suivant / précédent
-      "Mod+Alt+Right" = "column-focus-tab-next";
-      "Mod+Alt+Left" = "column-focus-tab-previous";
       "Mod+Alt+L" = "column-focus-tab-next";
       "Mod+Alt+H" = "column-focus-tab-previous";
       # Molette : focus à gauche / droite
