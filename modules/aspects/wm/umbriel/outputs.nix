@@ -12,35 +12,43 @@ _: {
       name = "umbriel-output-switch";
       runtimeInputs = [pkgs.jq];
       text = ''
-        action=$1
-        output=$2
-        outputs=$(umbriel outputs --json)
-        state=$(jq -r --arg o "$output" \
-          'first(.[] | select(.name == $o or .config_name == $o) | .enabled | tostring) // "absent"' \
-          <<<"$outputs")
-        others=$(jq --arg o "$output" \
-          '[.[] | select(.enabled and .name != $o and .config_name != $o)] | length' \
-          <<<"$outputs")
-
-        disable() {
-          if ((others > 0)); then
-            umbriel msg output-disable "$output"
-          fi
-        }
-
-        case $action:$state in
-          *:absent) ;;
-          off:true | toggle:true) disable ;;
-          toggle:false) umbriel msg output-enable "$output" ;;
-          off:false) ;;
+        action=''${1:-}
+        output=''${2:-}
+        case $action in
+          # At login with the lid closed, lid_close runs before the DisplayLink
+          # outputs show up: give them time to appear before giving up.
+          off) attempts=10 ;;
+          toggle) attempts=1 ;;
           *)
             echo "usage: umbriel-output-switch off|toggle <output>" >&2
             exit 2
             ;;
         esac
+
+        for ((i = 1; i <= attempts; i++)); do
+          outputs=$(umbriel outputs --json)
+          state=$(jq -r --arg o "$output" \
+            'first(.[] | select(.name == $o or .config_name == $o) | .enabled | tostring) // "absent"' \
+            <<<"$outputs")
+          others=$(jq --arg o "$output" \
+            '[.[] | select(.enabled and .name != $o and .config_name != $o)] | length' \
+            <<<"$outputs")
+          if [[ $state != true ]] || ((others > 0)); then
+            break
+          fi
+          if ((i < attempts)); then
+            sleep 1
+          fi
+        done
+
+        case $action:$state in
+          *:true) ((others > 0)) && umbriel msg output-disable "$output" ;;
+          toggle:false) umbriel msg output-enable "$output" ;;
+        esac
+        exit 0
       '';
     };
-    switch = lib.getExe outputSwitch;
+    outputSwitchExe = lib.getExe outputSwitch;
 
     # The upper monitor of the desk, toggled on demand.
     topMonitor =
@@ -59,13 +67,13 @@ _: {
 
       # Umbriel also runs the command matching the lid state at startup.
       events = {
-        lid_close = "${switch} off eDP-1";
+        lid_close = "${outputSwitchExe} off eDP-1";
         lid_open = "umbriel msg output-enable eDP-1";
       };
 
       keybinds = lib.optionalAttrs (topMonitor != null) {
         "Mod+F1" = {
-          action = "spawn ${switch} toggle '${topMonitor}'";
+          action = "spawn ${outputSwitchExe} toggle '${topMonitor}'";
           repeat = false;
         };
       };
