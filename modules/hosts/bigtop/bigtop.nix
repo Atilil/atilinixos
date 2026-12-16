@@ -64,6 +64,7 @@
           height = 1600;
           refresh = 60;
           y = -1600;
+          onDemand = true;
         };
       };
     };

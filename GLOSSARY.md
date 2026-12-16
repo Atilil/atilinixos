@@ -51,6 +51,10 @@ _Avoid_: display, monitor, screen
 The output a host's desk is organised around: named workspaces live there whenever it is present, and fall back to another output otherwise.
 _Avoid_: main screen, main monitor
 
+**On-demand output**:
+An output the user switches on and off by hand, the only one the compositor's toggle shortcut acts on.
+_Avoid_: secondary screen, optional monitor
+
 **Named workspace**:
 A workspace that always exists under a fixed name and is dedicated to one use, with a home output it returns to when that output is present.
 _Avoid_: special workspace, fixed workspace

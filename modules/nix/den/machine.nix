@@ -34,6 +34,11 @@ _: {
               type = lib.types.bool;
               default = false;
             };
+            onDemand = lib.mkOption {
+              type = lib.types.bool;
+              default = false;
+              description = "Output the user switches on and off by hand.";
+            };
           };
         });
         default = {};

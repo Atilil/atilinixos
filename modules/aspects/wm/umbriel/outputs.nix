@@ -50,9 +50,8 @@ _: {
     };
     outputSwitchExe = lib.getExe outputSwitch;
 
-    # The upper monitor of the desk, toggled on demand.
-    topMonitor =
-      lib.findFirst (lib.hasInfix "38GL950G") null
+    onDemandOutput =
+      lib.findFirst (name: osConfig.machine.outputs.${name}.onDemand) null
       (lib.attrNames osConfig.machine.outputs);
   in {
     programs.umbriel.settings = {
@@ -71,9 +70,9 @@ _: {
         lid_open = "umbriel msg output-enable eDP-1";
       };
 
-      keybinds = lib.optionalAttrs (topMonitor != null) {
+      keybinds = lib.optionalAttrs (onDemandOutput != null) {
         "Mod+F1" = {
-          action = "spawn ${outputSwitchExe} toggle '${topMonitor}'";
+          action = "spawn ${outputSwitchExe} toggle '${onDemandOutput}'";
           repeat = false;
         };
       };
