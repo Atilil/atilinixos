@@ -2,13 +2,37 @@ import assert from "node:assert/strict"
 import test from "node:test"
 import { openCode, pi } from "./guard-harness.mjs"
 
-test("OpenCode requests approval for a Git push from this checkout", async () => {
-  assert.deepEqual(await openCode("gh-guard", "git push origin example"), ["gh-guard"])
+test("both adapters let an explicit topic branch push through without approval", async () => {
+  for (const command of [
+    "git push origin example",
+    "git push -u origin feat/automatic-draft",
+    "git -C ../repo push --set-upstream origin fix/x:fix/x",
+  ]) {
+    assert.deepEqual(await openCode("gh-guard", command), [], command)
+    assert.equal(await pi("gh-guard", command), undefined, command)
+  }
 })
 
-test("Pi blocks an unconfirmed Git push", async () => {
-  assert.equal((await pi("gh-guard", "git push origin example")).block, true)
+test("both adapters still request approval when the pushed branch is implicit or main", async () => {
+  for (const command of [
+    "git push",
+    "git push origin",
+    "git push origin main",
+    "git push origin feat/x main",
+    "git push origin HEAD",
+    "git push origin feat/x:refs/heads/master",
+    "git push --all origin",
+    "git push --tags origin",
+  ]) {
+    assert.deepEqual(await openCode("gh-guard", command), ["gh-guard"], command)
+    assert.equal((await pi("gh-guard", command)).block, true, command)
+  }
   assert.equal(await pi("gh-guard", "git status"), undefined)
+})
+
+test("both adapters still block a forced push to a topic branch", async () => {
+  await assert.rejects(openCode("gh-guard", "git push --force origin feat/x"), /Blocked by gh-guard/)
+  assert.match((await pi("gh-guard", "git push -f origin feat/x")).reason, /Blocked by gh-guard/)
 })
 
 test("both adapters require confirmation for a Nix build", async () => {

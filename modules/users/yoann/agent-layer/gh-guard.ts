@@ -20,6 +20,26 @@ const gitOptions = new Set([
 const unsafePush = new Set([
   "--force", "--force-with-lease", "--force-if-includes", "--delete", "--mirror", "--prune",
 ])
+const pushValueFlags = new Set(["-o", "--push-option", "--repo", "--receive-pack", "--exec"])
+const defaultBranches = new Set(["main", "master", "HEAD"])
+
+// The forge protects the default branch, and the user reviews every PR, so a
+// push that names only topic branches needs no confirmation. Anything that may
+// reach the default branch (implicit refspec, HEAD, --all) still asks.
+function topicOnly(push: string[]) {
+  const positional: string[] = []
+  for (let i = 0; i < push.length; i++) {
+    const arg = push[i]
+    if (pushValueFlags.has(arg)) i++
+    else if (["--all", "--branches", "--tags"].includes(arg)) return false
+    else if (!arg.startsWith("-")) positional.push(arg)
+  }
+  const refspecs = positional.slice(1)
+  return refspecs.length > 0 && refspecs.every(refspec => {
+    const destination = refspec.split(":").pop()!.replace(/^refs\/heads\//, "")
+    return destination !== "" && !defaultBranches.has(destination)
+  })
+}
 
 function block(reason: string): never {
   throw new Error(`Blocked by gh-guard: ${reason}. Give the user the command instead.`)
@@ -75,6 +95,7 @@ function git(args: string[]) {
         block(`git push ${arg}`)
       }
     }
+    if (topicOnly(push)) return
     return ["git push", ...push].join(" ")
   }
 }
