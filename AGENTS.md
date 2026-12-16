@@ -21,6 +21,12 @@ nix run $NH_OS_FLAKE#write-flake             # Regenerate flake.nix after adding
 alejandra --exclude $NH_OS_FLAKE/flake.nix $NH_OS_FLAKE   # In the devshell, --exclude silently ignores relative paths.
 ```
 
+## Branches
+
+`main` is protected on Forgejo: a direct push is refused. Work on a branch in
+its own worktree under `.claude/worktrees/<name>` (git-ignored), keep the main
+checkout on `main`, and land changes through a PR merged by fast-forward.
+
 ## Structure
 
 import-tree loads `modules/`. Paths below are relative to that directory.
