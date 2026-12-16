@@ -64,10 +64,11 @@ _: {
         })
         osConfig.machine.outputs;
 
-      # Umbriel also runs the command matching the lid state at startup.
+      # Umbriel also runs the command matching the lid state at startup. The
+      # marker tells comms.nix that the login lid event has been handled.
       events = {
-        lid_close = "${outputSwitchExe} off eDP-1";
-        lid_open = "umbriel msg output-enable eDP-1";
+        lid_close = "${outputSwitchExe} off eDP-1; touch \"$XDG_RUNTIME_DIR/umbriel-lid-settled\"";
+        lid_open = "umbriel msg output-enable eDP-1; touch \"$XDG_RUNTIME_DIR/umbriel-lid-settled\"";
       };
 
       keybinds = lib.optionalAttrs (onDemandOutput != null) {

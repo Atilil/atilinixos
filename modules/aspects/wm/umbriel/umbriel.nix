@@ -22,14 +22,11 @@
       programs.umbriel = {
         enable = true;
         settings.general = {
-          # Programmes lancés au démarrage de la session
+          # Programmes lancés au démarrage de la session (messageries : comms.nix)
           autostart = [
             "noctalia"
-            "bitwarden"
-            "Telegram"
-            "vesktop"
-            "zapzap"
-            "thunderbird"
+            # --autostart is the only switch that starts Bitwarden hidden in the tray.
+            "bitwarden --autostart"
           ];
         };
       };

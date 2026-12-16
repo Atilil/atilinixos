@@ -26,11 +26,6 @@ _: {
       }
       {
         # Picture-in-Picture flottant, en bas à droite, épinglé sur tous les espaces
-        match.app_id = "^[Tt]hunderbird$";
-        match.title = "Mozilla Thunderbird$";
-      }
-      {
-        # Thunderbird always open
         match.title = "^(Picture-in-Picture|Picture in picture)$";
         default_floating = true;
         default_maximize = false;
