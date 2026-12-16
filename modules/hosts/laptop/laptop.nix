@@ -50,17 +50,24 @@
       };
 
       machine.outputs = {
+        "LG Display 0x06E0 Unknown" = {
+          width = 1920;
+          height = 1080;
+          refresh = 60;
+          x = -1920;
+        };
         "LG Electronics 38GN950 307NTDV46930" = {
           width = 3840;
           height = 1600;
-          refresh = 60;
+          refresh = 75;
           primary = true;
         };
-        "LG Electronics 38GL950G #ASPI8t0uCzLd" = {
+        # DisplayLink hides the monitor's serial number.
+        "LG Electronics 38GL950G 0x01010101" = {
           width = 3840;
           height = 1600;
           refresh = 30;
-          y = 1600;
+          y = -1600;
         };
       };
 
