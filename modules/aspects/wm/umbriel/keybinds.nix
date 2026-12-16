@@ -160,6 +160,52 @@ _: {
         repeat = false;
       };
 
+      # --- Outputs (flèches seulement : Mod+Ctrl+H/L absorbe ou expulse) ---
+      # Focus sur l'output voisin
+      "Mod+Ctrl+Left" = "output-focus-left";
+      "Mod+Ctrl+Down" = "output-focus-down";
+      "Mod+Ctrl+Up" = "output-focus-up";
+      "Mod+Ctrl+Right" = "output-focus-right";
+      # Envoie la fenêtre active sur l'output voisin
+      "Mod+Ctrl+Shift+Left" = {
+        action = "window-move-to-output-left";
+        repeat = false;
+      };
+      "Mod+Ctrl+Shift+Down" = {
+        action = "window-move-to-output-down";
+        repeat = false;
+      };
+      "Mod+Ctrl+Shift+Up" = {
+        action = "window-move-to-output-up";
+        repeat = false;
+      };
+      "Mod+Ctrl+Shift+Right" = {
+        action = "window-move-to-output-right";
+        repeat = false;
+      };
+      # Déplace l'espace actif, avec ses fenêtres, sur l'output voisin
+      "Mod+Ctrl+Alt+Left" = {
+        action = "workspace-move-to-output-left";
+        repeat = false;
+      };
+      "Mod+Ctrl+Alt+Down" = {
+        action = "workspace-move-to-output-down";
+        repeat = false;
+      };
+      "Mod+Ctrl+Alt+Up" = {
+        action = "workspace-move-to-output-up";
+        repeat = false;
+      };
+      "Mod+Ctrl+Alt+Right" = {
+        action = "workspace-move-to-output-right";
+        repeat = false;
+      };
+      # Renvoie tous les espaces déplacés sur leur output d'attache
+      "Mod+Ctrl+Alt+Return" = {
+        action = "workspace-return-home --all";
+        repeat = false;
+      };
+
       # --- Espaces de travail ---
       # Aller à l'espace N
       "Mod+1" = "workspace-switch --index 1";
