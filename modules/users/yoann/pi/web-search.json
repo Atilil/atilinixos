@@ -1,0 +1,7 @@
+{
+  "provider": "exa",
+  "retrievalOnly": true,
+  "pdf": {
+    "provider": "unpdf"
+  }
+}

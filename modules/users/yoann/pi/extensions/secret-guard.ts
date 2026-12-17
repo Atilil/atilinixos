@@ -1,5 +1,5 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent"
-import { blocked } from "../agent-layer/secret-guard.ts"
+import { blocked } from "../../agent-layer/secret-guard.ts"
 
 export default function (pi: ExtensionAPI) {
   pi.on("tool_call", async event => {

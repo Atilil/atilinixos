@@ -55,7 +55,9 @@ import-tree loads `modules/`. Paths below are relative to that directory.
   (package, MCP integration). `users/yoann/` holds one adapter per harness with
   yoann's choices only: out-of-store links to the agent layer and native configuration.
   - OpenCode: `opencode/` links the global context to `~/.config/opencode/AGENTS.md`.
-  - Pi: `pi/` links the global context and skills under `~/.pi/agent/`.
+  - Pi: `pi/` links the global context, skills, `extensions/` and `web-search.json`
+    under `~/.pi/agent/`. Pi installs third-party packages itself from the pinned
+    `npm:` entries in `settings.packages` (merged through `mutableSettings`).
   - Claude Code: `claude/` uses Nix only for the package (tokens), LSP, statusline
     and `files.nix`. The latter links the layer out of store (`~/.claude/CLAUDE.md`,
     `~/Projets/CLAUDE.md`). It also links

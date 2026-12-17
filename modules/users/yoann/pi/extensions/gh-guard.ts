@@ -1,5 +1,5 @@
 import { isToolCallEventType, type ExtensionAPI } from "@earendil-works/pi-coding-agent"
-import { publications } from "../agent-layer/gh-guard.ts"
+import { publications } from "../../agent-layer/gh-guard.ts"
 
 export default function (pi: ExtensionAPI) {
   pi.on("tool_call", async (event, ctx) => {

@@ -19,6 +19,17 @@
       "matchStrings": [
         "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\s+[\\w.-]+\\s*=\\s*\"github:[^/]+/[^/]+/(?<currentValue>[^\"?]+)\""
       ]
+    },
+    {
+      "description": "Paquets npm de pi épinglés dans settings.packages : \"npm:<nom>@<version>\"",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^modules/users/[^/]+/pi/pi\\.nix$/"
+      ],
+      "matchStrings": [
+        "\"npm:(?<depName>@?[^@\"]+)@(?<currentValue>[^\"]+)\""
+      ],
+      "datasourceTemplate": "npm"
     }
   ],
   "packageRules": [
@@ -29,6 +40,10 @@
       ],
       "matchFileNames": [
         "modules/**/*.nix"
+      ],
+      "matchDatasources": [
+        "github-tags",
+        "github-releases"
       ],
       "postUpgradeTasks": {
         "commands": [

@@ -1,5 +1,5 @@
 import { isToolCallEventType, type ExtensionAPI } from "@earendil-works/pi-coding-agent"
-import { guarded } from "../agent-layer/nix-guard.ts"
+import { guarded } from "../../agent-layer/nix-guard.ts"
 
 export default function (pi: ExtensionAPI) {
   pi.on("tool_call", async (event, ctx) => {

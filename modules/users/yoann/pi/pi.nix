@@ -1,18 +1,28 @@
-# Test harness: use it only in throwaway repos, with no secrets loaded (no `use openbao`).
-# pi has no per-tool approval, so it never gets the authenticated MCP servers.
+# pi has no per-tool approval of its own: extensions/ adds confirmations
+# for publications, heavy Nix operations, secrets and MCP calls.
 _: {
   den.aspects.yoann.homeManager = {
     config,
     flakePath,
+    pkgs,
     ...
   }: let
     link = path: config.lib.file.mkOutOfStoreSymlink "${flakePath}/modules/users/yoann/${path}";
   in {
+    programs.pi-coding-agent = {
+      # pi installs npm packages itself and needs npm on its PATH
+      extraPackages = [pkgs.nodejs];
+      # Only the declared keys are merged: pi keeps writing the rest of settings.json
+      mutableSettings = true;
+      settings.packages = [
+        "npm:pi-web-access@0.49.0"
+      ];
+    };
+
     home.file = {
       ".pi/agent/AGENTS.md".source = link "agent-layer/AGENTS.md";
-      ".pi/agent/extensions/gh-guard.ts".source = link "pi/gh-guard.ts";
-      ".pi/agent/extensions/secret-guard.ts".source = link "pi/secret-guard.ts";
-      ".pi/agent/extensions/nix-guard.ts".source = link "pi/nix-guard.ts";
+      ".pi/agent/extensions".source = link "pi/extensions";
+      ".pi/agent/web-search.json".source = link "pi/web-search.json";
       # Whole directory: the pi HM module writes nothing into it, unlike ~/.claude/skills
       ".pi/agent/skills".source = link "agent-layer/skills";
     };
