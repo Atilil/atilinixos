@@ -35,6 +35,9 @@ _: {
       ".pi/agent/AGENTS.md".source = link "agent-layer/AGENTS.md";
       ".pi/agent/extensions".source = link "pi/extensions";
       ".pi/agent/web-search.json".source = link "pi/web-search.json";
+      # pi-lens skips the job files pi-background-tasks writes into each project,
+      # and drops typos: an English-only spell checker on mostly French prose
+      ".pi-lens/config.json".source = link "pi/pi-lens.json";
       # Whole directory: the pi HM module writes nothing into it, unlike ~/.claude/skills
       ".pi/agent/skills".source = link "agent-layer/skills";
     };
