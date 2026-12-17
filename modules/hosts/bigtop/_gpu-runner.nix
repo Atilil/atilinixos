@@ -24,6 +24,8 @@ in {
   services.forgejo-runner.instances.gpu = {
     enable = true;
     settings = {
+      # Git ignores checkout's includeIf.gitdir through the DynamicUser state symlink.
+      host.workdir_parent = "/var/tmp/forgejo-gpu";
       runner.labels = ["gpu:host"];
       runner.envs = {
         GPU_TEST_DATA = data;
