@@ -33,6 +33,16 @@ the fixes and commit them on the same branch. Update the existing PR/MR.
 Leave approval and merge to the user. Never push directly to `main`,
 force-push or change branch protections.
 
+## Repo resources
+
+- A resource that serves one repo lives in that repo; it moves to the global
+  agent layer only when its reuse justifies it, decided case by case.
+- Repo skills go in `.agents/skills/`, with a versioned link
+  `.claude/skills → .agents/skills` for Claude Code.
+- In a worktree, the session keeps the devShell it started with. When the
+  branch changes the devShell or `flake.nix`, run commands through
+  `nix develop -c <command>`.
+
 ## Code quality
 
 - Prefer readability over minor DRY gains. Extract abstractions only when they

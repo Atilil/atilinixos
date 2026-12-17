@@ -80,7 +80,7 @@ A program that drives an LLM as an agent: it runs the loop, the tools and the se
 _Avoid_: client, CLI, agent
 
 **Agent layer**:
-The single, hot-editable source of what every harness reads as is (context, skills, tool servers), written in open formats. Agents and hooks stay outside it: each harness keeps its own, ported by hand from one harness to another.
+The single, hot-editable source of what every harness reads as is (global context, shared skills, tool servers, guard logic), written in open formats. Resources that serve a single repo live in that repo instead. Agents and hooks stay outside it: each harness keeps its own, ported by hand from one harness to another.
 _Avoid_: AI config, Claude config
 
 **Adapter**:
@@ -90,6 +90,10 @@ _Avoid_: shim, wrapper, bridge
 **Context**:
 The standing instructions a harness loads into every session, layered by scope: *global* (any directory, kept to language, style and guardrails), *workspace* (`~/Projets`: profile, repo layout), *repo*.
 _Avoid_: memory, prompt, CLAUDE.md
+
+**Guard**:
+A safety rule that applies to every repo, every harness and every session, sub-sessions and subagents included, written once and enforced by each harness through its own hook mechanism.
+_Avoid_: hook, policy, filter
 
 **Memory**:
 What a harness learns and writes on its own from one session to the next, as opposed to context, which a human writes. Each harness keeps its own; it is not part of the agent layer.
