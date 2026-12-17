@@ -20,6 +20,8 @@ _: {
         "npm:@tintinweb/pi-subagents@0.27.0"
         "npm:pi-lens@4.6.2"
         "npm:pi-background-tasks@2.6.10"
+        "npm:pi-context-view@0.10.0"
+        "npm:pi-diff-review@0.1.31"
         # Routes Claude models through the claude CLI so they draw on the subscription quota
         "git:github.com/earendil-works/pi-claude-code@d5b5e04c314d3452d357174d16d10dda34daa2d2"
       ];
