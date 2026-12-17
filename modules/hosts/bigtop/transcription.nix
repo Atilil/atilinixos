@@ -37,7 +37,7 @@
 
       # Trust and caches as on the desktop, so `nh os switch --target-host` can copy signed paths.
       nix.settings = {
-        inherit (parent.nix.settings) experimental-features trusted-users substituters trusted-public-keys;
+        inherit (parent.nix.settings) experimental-features trusted-users substituters trusted-public-keys connect-timeout;
       };
 
       # The upgrade rebuilds the whole host, desktop and this specialisation alike.
