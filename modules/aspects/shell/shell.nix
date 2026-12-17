@@ -23,7 +23,8 @@ _: {
         lr = "eza -la --sort=modified --time-style=relative";
         cat = "bat";
         # Pull the CI-built main now and activate it (the timer only stages it for next boot).
-        nup = "sudo systemctl start nixos-upgrade && sudo /nix/var/nix/profiles/system/bin/switch-to-configuration switch";
+        # A host booted into a specialisation names it in /etc/specialisation: switch that one.
+        nup = "sudo systemctl start nixos-upgrade && sudo \"/nix/var/nix/profiles/system$(s=$(cat /etc/specialisation 2>/dev/null) && echo \"/specialisation/$s\")/bin/switch-to-configuration\" switch";
         nclean = "nh clean all --keep-one --keep=5 --optimise";
         x = "exit";
       };

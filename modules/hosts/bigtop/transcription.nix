@@ -32,11 +32,42 @@
         nftables.enable = true;
       };
 
+      # Read by nup in the shared .bashrc to switch this specialisation rather than the desktop.
+      environment.etc.specialisation.text = "transcription";
+
+      # Trust and caches as on the desktop, so `nh os switch --target-host` can copy signed paths.
+      nix.settings = {
+        inherit (parent.nix.settings) experimental-features trusted-users substituters trusted-public-keys;
+      };
+
+      # The upgrade rebuilds the whole host, desktop and this specialisation alike.
+      # `flags` is not inherited: the parent's value already holds the module's --refresh and --flake.
+      system.autoUpgrade = {
+        inherit (parent.system.autoUpgrade) enable flake operation upgrade dates randomizedDelaySec runGarbageCollection;
+        flags = ["--print-build-logs"];
+      };
+      systemd.services.nixos-upgrade = {
+        serviceConfig = {
+          inherit (parent.systemd.services.nixos-upgrade.serviceConfig) Nice CPUSchedulingPolicy IOSchedulingClass Restart RestartSec;
+        };
+        unitConfig = {
+          inherit (parent.systemd.services.nixos-upgrade.unitConfig) StartLimitIntervalSec StartLimitBurst;
+        };
+      };
+      # Root's forge deploy key, which the upgrade uses to fetch the private flake.
+      programs.ssh = {
+        inherit (parent.programs.ssh) extraConfig;
+        knownHosts."[forge.macopla.com]:2222".publicKey = parent.programs.ssh.knownHosts."[forge.macopla.com]:2222".publicKey;
+      };
+
       sops = {
         inherit (parent.sops) defaultSopsFile;
         age.sshKeyPaths = parent.sops.age.sshKeyPaths;
-        secrets.root_password.neededForUsers = true;
-        secrets.yoann_password.neededForUsers = true;
+        secrets = {
+          root_password.neededForUsers = true;
+          yoann_password.neededForUsers = true;
+          forge_deploy_key = {};
+        };
       };
       users.mutableUsers = false;
       users.users = {
