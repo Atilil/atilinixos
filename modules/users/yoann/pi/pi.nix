@@ -11,8 +11,8 @@ _: {
   in {
     programs.pi-coding-agent = {
       # pi installs npm packages itself and needs npm on its PATH;
-      # pi-lens finds nixd there for Nix diagnostics
-      extraPackages = [pkgs.nodejs pkgs.nixd];
+      # pi-lens finds its language servers there instead of downloading them
+      extraPackages = with pkgs; [nodejs nixd pyright marksman];
       # Only the declared keys are merged: pi keeps writing the rest of settings.json
       mutableSettings = true;
       settings.packages = [
