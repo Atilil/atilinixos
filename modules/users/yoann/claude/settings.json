@@ -165,5 +165,14 @@
   "autoContinueAtUsageLimit": false,
   "remoteControlAtStartup": true,
   "agentPushNotifEnabled": false,
-  "voiceEnabled": true
+  "voiceEnabled": true,
+  "autoMode": {
+    "environment": [
+      "### Org-wide",
+      "**Repository visibility**: not queryable (no remotes on this repo); treat as private per fallback given no evidence of a public host",
+      "### User-specific",
+      "**Primary use of Claude Code**: general assistant use; this project (jobhunter) appears to be an empty/new repo with no tracked files",
+      "**Trusted repo**: this repo (/home/yoann/Documents/jobhunter) — no remotes configured at session start, so no remote scope to extend trust to"
+    ]
+  }
 }
