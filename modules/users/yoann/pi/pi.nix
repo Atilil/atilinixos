@@ -19,10 +19,15 @@ _: {
         "npm:pi-web-access@0.49.0"
         "npm:@tintinweb/pi-subagents@0.27.0"
         "npm:pi-lens@4.6.2"
+        "npm:pi-background-tasks@2.6.10"
         # Routes Claude models through the claude CLI so they draw on the subscription quota
         "git:github.com/earendil-works/pi-claude-code@d5b5e04c314d3452d357174d16d10dda34daa2d2"
       ];
     };
+
+    # pi-background-tasks: shell jobs only, without delegated agents, Fusion,
+    # attestation or its Anthropic attribution rewriting
+    home.sessionVariables.PI_BG_FEATURES = "process";
 
     home.file = {
       ".pi/agent/AGENTS.md".source = link "agent-layer/AGENTS.md";
