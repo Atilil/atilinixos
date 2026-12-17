@@ -45,6 +45,21 @@ SECRET_TOOL = re.compile(
     r"(?<![a-z0-9])(?:sops|age|openbao|bao|vault|rbw|bitwarden|1password|secrets?|credentials?|"
     r"passwords?|private_keys?|access_tokens?|api_keys?|tokens?)(?![a-z0-9])", re.I
 )
+SHELL_TOKEN = re.compile(
+    r"""[ \t]*(?:(?P<op>\|\||&&|[;&|\n])|(?P<redirect>[12&]?>(?:/dev/null|&[12])(?=$|[\s;&|]))|"""
+    r"""(?P<word>(?:[^\s'"\\;&|<>()`$]|\$\w+|\$\{\w+\}|'[^']*'|"(?:[^"\\$`]|\$\w+|\$\{\w+\})*")+))"""
+)
+TEST_OPERATOR = re.compile(r"-[bcdefghkLprsStuwxO]")
+# Options that never print file contents; a revision is any argument without a dash.
+GIT_LOG_OPTION = re.compile(
+    r"[^-].*|-n|-\d+|--(?:oneline|all|follow|name-only|name-status|stat|shortstat|reverse|"
+    r"no-merges|graph|abbrev-commit|decorate|(?:format|pretty|date|since|until|after|before|author|max-count)=.*)"
+)
+FIND_ACTION = re.compile(r"-(?:exec|execdir|ok|okdir|delete|fls|fprint0?|fprintf|files0-from)")
+FIND_NAME = re.compile(r"-(?:i?name|i?path|i?wholename)")
+SEARCH_VALUE_OPTION = {
+    "-e", "--regexp", "-f", "--file", "-m", "--max-count", "-A", "-B", "-C", "-d", "-D", "-g", "--glob", "-t", "-T",
+}
 MATERIAL = re.compile(r"-----BEGIN [\w ]*PRIVATE KEY-----|AGE-SECRET-KEY-1|Authorization:\s*(?:Basic|Bearer)\s+", re.I)
 
 
@@ -64,6 +79,116 @@ def executable_text(text):
         parts.append(text[start:match.start(1)])
         start = pos = match.end()
     return "".join(parts) + text[start:]
+
+
+def shell_segments(text):
+    """Split simple shell commands into word spans, or None for any other construct."""
+    segments, words, pos = [], [], 0
+    while match := SHELL_TOKEN.match(text, pos):
+        if match.end() == pos:
+            break
+        pos = match.end()
+        if match["op"]:
+            segments.append((words, match["op"]))
+            words = []
+        elif match["word"]:
+            words.append(match.span("word"))
+    if text[pos:].strip():
+        return None
+    segments.append((words, ""))
+    return segments
+
+
+def file_test(words):
+    close = {"[": "]", "[[": "]]"}.get(words[0])
+    args = list(enumerate(words))[1:]
+    if close:
+        if not args or args[-1][1] != close:
+            return []
+        args = args[:-1]
+    data = []
+    while args:
+        if args[0][1] in {"!", "-a", "-o"}:
+            args = args[1:]
+        elif len(args) > 1 and TEST_OPERATOR.fullmatch(args[0][1]):
+            data.append(args[1][0])
+            args = args[2:]
+        else:
+            return []
+    return data
+
+
+def git_metadata(words):
+    i = 1
+    while i < len(words) and words[i] in {"-C", "--no-pager"}:
+        i += 2 if words[i] == "-C" else 1
+    if i >= len(words):
+        return []
+    command, args = words[i], list(enumerate(words))[i + 1:]
+    if command == "log":
+        if "--" not in words[i:]:
+            return []
+        separator = words.index("--", i)
+        if not all(GIT_LOG_OPTION.fullmatch(word) for word in words[i + 1:separator]):
+            return []
+        return list(range(separator + 1, len(words)))
+    if command in {"ls-files", "check-ignore"} and "--stdin" not in words:
+        return [index for index, word in args if not word.startswith("-")]
+    return []
+
+
+def listing(words):
+    return [i for i, word in enumerate(words) if i and not word.startswith("-")]
+
+
+def find_names(words):
+    if any(FIND_ACTION.fullmatch(word) for word in words):
+        return []
+    start = next((i for i, word in enumerate(words) if i and word[:1] in {"-", "!"}), len(words))
+    names = [i + 1 for i in range(start, len(words) - 1) if FIND_NAME.fullmatch(words[i])]
+    return list(range(1, start)) + names
+
+
+def search_pattern(words):
+    """Return the pattern of grep or rg, which names nothing to read."""
+    patterns, positional, i = [], [], 1
+    while i < len(words):
+        if words[i] == "--":
+            positional += range(i + 1, len(words))
+            break
+        if words[i] in SEARCH_VALUE_OPTION:
+            if words[i] in {"-e", "--regexp"}:
+                patterns.append(i + 1)
+            i += 2
+            continue
+        if not words[i].startswith("-"):
+            positional.append(i)
+        i += 1
+    patterns = patterns or positional[:1]
+    return [i for i in patterns if i < len(words)]
+
+
+DATA_ARGUMENTS = {
+    "test": file_test, "[": file_test, "[[": file_test, "git": git_metadata,
+    "ls": listing, "stat": listing, "find": find_names, "grep": search_pattern, "rg": search_pattern,
+}
+
+
+def without_data_arguments(text):
+    """Hide arguments that a command only uses as names, never reading what they designate."""
+    segments = shell_segments(text)
+    if not segments:
+        return text
+    spans = []
+    for words, operator in segments:
+        values = [re.sub(r"""'([^']*)'|"([^"]*)\"""", r"\1\2", text[start:end]) for start, end in words]
+        # A pipe would hand the listed names to a command that may read them; a search pattern names nothing.
+        piped = operator == "|" and values[:1] not in (["grep"], ["rg"])
+        if not piped and values and (find := DATA_ARGUMENTS.get(values[0])):
+            spans += [words[i] for i in find(values)]
+    for start, end in sorted(spans, reverse=True):
+        text = text[:start] + "_" + text[end:]
+    return text
 
 
 def blocked(tool, args):
@@ -89,12 +214,10 @@ def blocked(tool, args):
             return True
     if tool in {"shell", "bash"}:
         text = args.get("command", args.get("code", ""))
-        if not text:
+        if not text or MANAGER.search(text):
             return True
-        return (
-            PROTECTED.search(text) or MANAGER.search(text)
-            or EXECUTABLE.search(executable_text(text))
-        )
+        text = without_data_arguments(text)
+        return PROTECTED.search(text) or EXECUTABLE.search(executable_text(text))
     url = args.get("url", "")
     return bool(PROTECTED.search(url) or re.search(r"/v1/(?:secret|auth|sys|transit)/", url))
 
