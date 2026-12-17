@@ -55,9 +55,9 @@ force-push or change branch protections.
 ## Repository layout
 
 This directory is the local root of a multi-repo workspace. `nixos/`, `corne/`,
-`jellyfin/` and `homelab/ops/` carry their own context file (`AGENTS.md`, or
-`CLAUDE.md` until migrated); the other `homelab/` repos have none — their facts
-live in `README.md`, `docs/` and the code (see *Where facts live*).
+`jellyfin/` and `homelab/ops/` carry their own `AGENTS.md`; the other `homelab/`
+repos have none — their facts live in `README.md`, `docs/` and the code (see
+*Where facts live*).
 
 The `homelab/` infrastructure repos are listed in `homelab/ops/mani.yaml`, the
 source of truth for their paths and remotes.
