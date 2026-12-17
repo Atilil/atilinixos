@@ -36,7 +36,7 @@
     nixpkgs-unstable.url = "github:nixos/nixpkgs/nixos-unstable";
     noctalia.url = "github:noctalia-dev/noctalia/cachix";
     noctalia-greeter = {
-      url = "github:noctalia-dev/noctalia-greeter/v1.7.2";
+      url = "github:noctalia-dev/noctalia-greeter/v1.7.3";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     nvf = {
