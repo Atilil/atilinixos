@@ -57,9 +57,17 @@ GIT_LOG_OPTION = re.compile(
 )
 FIND_ACTION = re.compile(r"-(?:exec|execdir|ok|okdir|delete|fls|fprint0?|fprintf|files0-from)")
 FIND_NAME = re.compile(r"-(?:i?name|i?path|i?wholename)")
-SEARCH_VALUE_OPTION = {
-    "-e", "--regexp", "-f", "--file", "-m", "--max-count", "-A", "-B", "-C", "-d", "-D", "-g", "--glob", "-t", "-T",
-}
+# Options with the same meaning in grep and rg; any other option makes the pattern position uncertain.
+SEARCH_FLAG = re.compile(
+    r"-[cFHhiIlLnoqrRsvwx]+|-[ABCm]\d+|--(?:recursive|line-number|files-with-matches|count|ignore-case|"
+    r"fixed-strings|word-regexp|hidden|no-ignore|(?:include|exclude|exclude-dir|glob|color|colour)=.*)"
+)
+SEARCH_VALUE_OPTION = {"-A", "-B", "-C", "-m", "-g", "--glob"}
+SEARCH_COMMANDS = {"grep", "rg"}
+GIT_LISTING_OPTION = re.compile(
+    r"-[cdimotvnqz]|--(?:cached|deleted|modified|others|ignored|exclude-standard|error-unmatch|full-name|"
+    r"verbose|non-matching|quiet|no-index)"
+)
 MATERIAL = re.compile(r"-----BEGIN [\w ]*PRIVATE KEY-----|AGE-SECRET-KEY-1|Authorization:\s*(?:Basic|Bearer)\s+", re.I)
 
 
@@ -106,19 +114,19 @@ def file_test(words):
         if not args or args[-1][1] != close:
             return []
         args = args[:-1]
-    data = []
+    indices = []
     while args:
         if args[0][1] in {"!", "-a", "-o"}:
             args = args[1:]
         elif len(args) > 1 and TEST_OPERATOR.fullmatch(args[0][1]):
-            data.append(args[1][0])
+            indices.append(args[1][0])
             args = args[2:]
         else:
             return []
-    return data
+    return indices
 
 
-def git_metadata(words):
+def git_names(words):
     i = 1
     while i < len(words) and words[i] in {"-C", "--no-pager"}:
         i += 2 if words[i] == "-C" else 1
@@ -132,9 +140,10 @@ def git_metadata(words):
         if not all(GIT_LOG_OPTION.fullmatch(word) for word in words[i + 1:separator]):
             return []
         return list(range(separator + 1, len(words)))
-    if command in {"ls-files", "check-ignore"} and "--stdin" not in words:
-        return [index for index, word in args if not word.startswith("-")]
-    return []
+    options = [word for _, word in args if word.startswith("-")]
+    if command not in {"ls-files", "check-ignore"} or not all(map(GIT_LISTING_OPTION.fullmatch, options)):
+        return []
+    return [index for index, word in args if not word.startswith("-")]
 
 
 def listing(words):
@@ -150,42 +159,49 @@ def find_names(words):
 
 
 def search_pattern(words):
-    """Return the pattern of grep or rg, which names nothing to read."""
+    """Return the pattern of grep or rg: a search pattern names nothing to read."""
     patterns, positional, i = [], [], 1
     while i < len(words):
         if words[i] == "--":
             positional += range(i + 1, len(words))
             break
-        if words[i] in SEARCH_VALUE_OPTION:
-            if words[i] in {"-e", "--regexp"}:
-                patterns.append(i + 1)
+        if words[i] in {"-e", "--regexp"}:
+            patterns.append(i + 1)
             i += 2
-            continue
-        if not words[i].startswith("-"):
+        elif words[i] in SEARCH_VALUE_OPTION:
+            i += 2
+        elif not words[i].startswith("-"):
             positional.append(i)
-        i += 1
+            i += 1
+        elif SEARCH_FLAG.fullmatch(words[i]):
+            i += 1
+        else:
+            return []
     patterns = patterns or positional[:1]
     return [i for i in patterns if i < len(words)]
 
 
 DATA_ARGUMENTS = {
-    "test": file_test, "[": file_test, "[[": file_test, "git": git_metadata,
-    "ls": listing, "stat": listing, "find": find_names, "grep": search_pattern, "rg": search_pattern,
+    "test": file_test, "[": file_test, "[[": file_test, "git": git_names,
+    "ls": listing, "stat": listing, "find": find_names, **dict.fromkeys(SEARCH_COMMANDS, search_pattern),
 }
 
 
 def without_data_arguments(text):
     """Hide arguments that a command only uses as names, never reading what they designate."""
     segments = shell_segments(text)
-    if not segments:
+    # $_ repeats the previous command's last argument, which may be a hidden name.
+    if not segments or re.search(r"\$\{?_\b", text):
         return text
     spans = []
     for words, operator in segments:
         values = [re.sub(r"""'([^']*)'|"([^"]*)\"""", r"\1\2", text[start:end]) for start, end in words]
+        if not values:
+            continue
         # A pipe would hand the listed names to a command that may read them; a search pattern names nothing.
-        piped = operator == "|" and values[:1] not in (["grep"], ["rg"])
-        if not piped and values and (find := DATA_ARGUMENTS.get(values[0])):
-            spans += [words[i] for i in find(values)]
+        piped = operator == "|" and values[0] not in SEARCH_COMMANDS
+        if not piped and (data_indices := DATA_ARGUMENTS.get(values[0])):
+            spans += [words[i] for i in data_indices(values)]
     for start, end in sorted(spans, reverse=True):
         text = text[:start] + "_" + text[end:]
     return text
