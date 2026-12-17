@@ -146,16 +146,18 @@ def git_names(words):
     return [index for index, word in args if not word.startswith("-")]
 
 
-def listing(words):
+def entry_names(words):
+    """Return the operands of stat or ls -d, which never list what a directory holds."""
+    if words[0] == "ls" and not any(re.fullmatch(r"-\w*d\w*|--directory", word) for word in words):
+        return []
     return [i for i, word in enumerate(words) if i and not word.startswith("-")]
 
 
 def find_names(words):
+    """Return the -name and -path values: starting points stay checked, since find lists their contents."""
     if any(FIND_ACTION.fullmatch(word) for word in words):
         return []
-    start = next((i for i, word in enumerate(words) if i and word[:1] in {"-", "!"}), len(words))
-    names = [i + 1 for i in range(start, len(words) - 1) if FIND_NAME.fullmatch(words[i])]
-    return list(range(1, start)) + names
+    return [i + 1 for i in range(1, len(words) - 1) if FIND_NAME.fullmatch(words[i])]
 
 
 def search_pattern(words):
@@ -183,7 +185,7 @@ def search_pattern(words):
 
 DATA_ARGUMENTS = {
     "test": file_test, "[": file_test, "[[": file_test, "git": git_names,
-    "ls": listing, "stat": listing, "find": find_names, **dict.fromkeys(SEARCH_COMMANDS, search_pattern),
+    "ls": entry_names, "stat": entry_names, "find": find_names, **dict.fromkeys(SEARCH_COMMANDS, search_pattern),
 }
 
 
