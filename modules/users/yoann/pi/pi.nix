@@ -10,13 +10,15 @@ _: {
     link = path: config.lib.file.mkOutOfStoreSymlink "${flakePath}/modules/users/yoann/${path}";
   in {
     programs.pi-coding-agent = {
-      # pi installs npm packages itself and needs npm on its PATH
-      extraPackages = [pkgs.nodejs];
+      # pi installs npm packages itself and needs npm on its PATH;
+      # pi-lens finds nixd there for Nix diagnostics
+      extraPackages = [pkgs.nodejs pkgs.nixd];
       # Only the declared keys are merged: pi keeps writing the rest of settings.json
       mutableSettings = true;
       settings.packages = [
         "npm:pi-web-access@0.49.0"
         "npm:@tintinweb/pi-subagents@0.27.0"
+        "npm:pi-lens@4.6.2"
         # Routes Claude models through the claude CLI so they draw on the subscription quota
         "git:github.com/earendil-works/pi-claude-code@d5b5e04c314d3452d357174d16d10dda34daa2d2"
       ];
