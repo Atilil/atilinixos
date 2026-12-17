@@ -33,7 +33,7 @@ export async function openCode(name, command) {
 }
 
 export async function pi(name, command) {
-  const { default: extension } = await import(new URL(`pi/${name}.ts`, adapters))
+  const { default: extension } = await import(new URL(`pi/extensions/${name}.ts`, adapters))
   let call
   extension({ on(event, handler) { if (event === "tool_call") call = handler } })
   return call({ type: "tool_call", toolName: "bash", input: { command } }, { hasUI: false })
