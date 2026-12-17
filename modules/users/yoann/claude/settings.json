@@ -52,9 +52,6 @@
     ],
     "defaultMode": "auto"
   },
-  "skillOverrides": {
-    "claude-in-chrome": "off"
-  },
   "hooks": {
     "PreToolUse": [
       {
