@@ -57,7 +57,8 @@ import-tree loads `modules/`. Paths below are relative to that directory.
   - OpenCode: `opencode/` links the global context to `~/.config/opencode/AGENTS.md`.
   - Pi: `pi/` links the global context, skills, `extensions/` and `web-search.json`
     under `~/.pi/agent/`. Pi installs third-party packages itself from the pinned
-    `npm:` entries in `settings.packages` (merged through `mutableSettings`).
+    `npm:` (version) and `git:` (commit) entries in `settings.packages`, merged
+    through `mutableSettings` and tracked by Renovate.
   - Claude Code: `claude/` uses Nix only for the package (tokens), LSP, statusline
     and `files.nix`. The latter links the layer out of store (`~/.claude/CLAUDE.md`,
     `~/Projets/CLAUDE.md`). It also links

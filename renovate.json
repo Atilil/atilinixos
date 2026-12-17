@@ -30,6 +30,19 @@
         "\"npm:(?<depName>@?[^@\"]+)@(?<currentValue>[^\"]+)\""
       ],
       "datasourceTemplate": "npm"
+    },
+    {
+      "description": "Paquets git de pi épinglés sur un commit de main dans settings.packages : \"git:<hôte>/<dépôt>@<sha>\"",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^modules/users/[^/]+/pi/pi\\.nix$/"
+      ],
+      "matchStrings": [
+        "\"git:(?<depName>[^@\"]+)@(?<currentDigest>[0-9a-f]{40})\""
+      ],
+      "datasourceTemplate": "git-refs",
+      "packageNameTemplate": "https://{{{depName}}}",
+      "currentValueTemplate": "main"
     }
   ],
   "packageRules": [
