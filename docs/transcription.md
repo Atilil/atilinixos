@@ -72,3 +72,28 @@ After preparing the environment and sample, skip `--download` and run the
 same transcription command with an unused output path. Expect exit status
 1, `CUDA unavailable; CPU fallback refused` and no output directory.
 This checks startup and refusal only; the offline trial requires bigtop.
+
+## Run GPU containers
+
+The specialisation runs rootless Podman with `docker-compose` as the
+`podman compose` provider. Docker clients use the per-user Podman socket
+through `DOCKER_HOST`. At boot, NVIDIA Container Toolkit writes a CDI
+specification from the running driver to `/var/run/cdi`. As `yoann`, check
+that a container sees the RTX 4080:
+
+```bash
+podman run --rm --device nvidia.com/gpu=all docker.io/library/ubuntu:24.04 nvidia-smi
+```
+
+Request the GPU in a compose file with the CDI device, not `gpus: all`:
+
+```yaml
+services:
+  whisper:
+    devices:
+      - nvidia.com/gpu=all
+```
+
+Neither provider turns `gpus: all` into a GPU for Podman. `docker-compose`
+sends a device request without the `cdi` driver, which the Podman API
+ignores, and `podman-compose` reads only `deploy.resources.reservations.devices`.
