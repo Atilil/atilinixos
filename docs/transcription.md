@@ -78,7 +78,7 @@ This checks startup and refusal only; the offline trial requires bigtop.
 The specialisation runs rootless Podman with `docker-compose` as the
 `podman compose` provider. Docker clients use the per-user Podman socket
 through `DOCKER_HOST`. At boot, NVIDIA Container Toolkit writes a CDI
-specification from the running driver to `/var/run/cdi`. As `yoann`, check
+specification from the running driver. As `yoann`, check
 that a container sees the RTX 4080:
 
 ```bash
@@ -97,3 +97,6 @@ services:
 Neither provider turns `gpus: all` into a GPU for Podman. `docker-compose`
 sends a device request without the `cdi` driver, which the Podman API
 ignores, and `podman-compose` reads only `deploy.resources.reservations.devices`.
+
+The user socket and rootless containers live only while `yoann` has a
+session: they stop at the last SSH logout.
