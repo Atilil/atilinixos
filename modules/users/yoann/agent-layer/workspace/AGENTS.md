@@ -20,13 +20,9 @@ For requested changes, create a dedicated worktree and topic branch without
 asking. Commit without confirmation using repository conventions, without
 session links or AI attribution.
 
-Before publishing, check the target repository's `main` branch protection
-directly on the forge. Apply the same rule to every review update:
-
-- If the forge confirms protection, push the topic branch and open a PR/MR
-  to `main` without asking. Share the link and stop for human review.
-- If protection is absent or unverified, or the target is not `main`, ask
-  before each push and each PR/MR creation.
+`main` is protected in every repository. Push the topic branch and open a
+PR/MR to `main` without asking, and push review updates the same way. Share
+the link and stop for human review.
 
 When asked to address review feedback, read the review on the forge, test
 the fixes and commit them on the same branch. Update the existing PR/MR.
