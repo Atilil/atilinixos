@@ -3,6 +3,11 @@
 {pkgs, ...}: {
   virtualisation.podman.enable = true;
 
+  # Rootless containers belong to the user manager: linger keeps it up without a session,
+  # so podman-restart can bring back `restart: always` containers at boot.
+  users.users.yoann.linger = true;
+  systemd.user.services.podman-restart.wantedBy = ["default.target"];
+
   # The CDI spec comes from the running driver, so it cannot lag behind a driver update.
   hardware.nvidia-container-toolkit.enable = true;
 

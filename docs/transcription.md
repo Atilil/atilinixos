@@ -98,5 +98,7 @@ Neither provider turns `gpus: all` into a GPU for Podman. `docker-compose`
 sends a device request without the `cdi` driver, which the Podman API
 ignores, and `podman-compose` reads only `deploy.resources.reservations.devices`.
 
-The user socket and rootless containers live only while `yoann` has a
-session: they stop at the last SSH logout.
+Lingering keeps `yoann`'s user manager running without a session, so
+rootless containers survive SSH logout. At boot, the user `podman-restart`
+service starts the containers whose restart policy is `always` or
+`unless-stopped`.
