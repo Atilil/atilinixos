@@ -40,8 +40,11 @@ force-push or change branch protections.
 - Repo skills go in `.agents/skills/`, with a versioned link
   `.claude/skills → .agents/skills` for Claude Code.
 - In a worktree, the session keeps the devShell it started with. When the
-  branch changes the devShell or `flake.nix`, run commands through
-  `nix develop -c <command>`.
+  branch changes the devShell or `flake.nix`, or the work happens in another
+  repo than the session's, run commands through `nix develop -c <command>`
+  from that repo, `git commit` included: its pre-commit hooks need that
+  devShell's tools. Push only after the commit itself succeeded; a pipe such
+  as `| tail` hides its exit status.
 
 ## Code quality
 
