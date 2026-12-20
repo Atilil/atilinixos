@@ -128,14 +128,43 @@ export default function (pi: ExtensionAPI) {
       .filter(w => w.branch !== "main" && text.includes(w.path))
       .sort((a, b) => b.path.length - a.path.length)[0]
 
+  // codemode scripts call Forgejo as tools.mcp__forgejo__<name>({ ..., index: 106 }).
+  const forgejoTicket = (toolName: string, input: Record<string, unknown>) => {
+    if (toolName.startsWith("mcp__forgejo__") && typeof input.index === "number") return input.index
+    const match = String(input.code ?? "").match(/mcp__forgejo__\w+\(\{[^}]*\bindex:\s*(\d+)/)
+    return match ? Number(match[1]) : undefined
+  }
+
+  const detect = (toolName: string, input: Record<string, unknown>): Work | undefined => {
+    const found = worktreeIn(JSON.stringify(input))
+    if (found) return { ticket: ticketInBranch(found.branch), branch: found.branch, source: "worktree" }
+    const ticket = forgejoTicket(toolName, input)
+    if (ticket !== undefined) return { ticket, branch: work?.branch, source: "forgejo" }
+  }
+
+  const isWork = (data: unknown): data is Work =>
+    typeof data === "object" && data !== null && (data as Work).source in RANK
+
+  // Replays the tool calls of the session so that a session which worked
+  // before the extension loaded still shows its ticket after /reload.
+  const replay = (entries: ReturnType<ExtensionContext["sessionManager"]["getBranch"]>) => {
+    for (const entry of entries) {
+      if (entry.type === "custom" && entry.customType === ENTRY_TYPE && isWork(entry.data)) work = entry.data
+      if (entry.type !== "message" || entry.message.role !== "assistant") continue
+      for (const part of entry.message.content) {
+        if (part.type !== "toolCall") continue
+        const next = detect(part.name, part.arguments as Record<string, unknown>)
+        if (next && !(work && RANK[next.source] > RANK[work.source])) work = next
+      }
+    }
+  }
+
   pi.on("session_start", async (_event, ctx) => {
     ui = ctx.hasUI ? ctx.ui : undefined
     repo = basename(ctx.cwd)
     worktrees = await loadWorktrees(ctx.cwd)
     work = undefined
-    for (const entry of ctx.sessionManager.getBranch()) {
-      if (entry.type === "custom" && entry.customType === ENTRY_TYPE) work = entry.data as Work | undefined
-    }
+    replay(ctx.sessionManager.getBranch())
     const current = worktrees.find(w => w.path === ctx.cwd)
     if (!work && current && current.branch !== "main") {
       work = { ticket: ticketInBranch(current.branch), branch: current.branch, source: "worktree" }
@@ -166,13 +195,8 @@ export default function (pi: ExtensionAPI) {
   })
 
   pi.on("tool_call", async event => {
-    const input = event.input as Record<string, unknown>
-    if (event.toolName.startsWith("mcp__forgejo__") && typeof input.index === "number") {
-      assign({ ticket: input.index, branch: work?.branch, source: "forgejo" })
-      return
-    }
-    const found = worktreeIn(JSON.stringify(input))
-    if (found) assign({ ticket: ticketInBranch(found.branch), branch: found.branch, source: "worktree" })
+    const next = detect(event.toolName, event.input as Record<string, unknown>)
+    if (next) assign(next)
   })
 
   pi.on("tool_result", async event => {
