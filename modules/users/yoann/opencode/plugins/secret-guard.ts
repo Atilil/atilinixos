@@ -1,12 +1,13 @@
 import { Plugin } from "@opencode/plugin"
-import { blocked } from "../../agent-layer/secret-guard.ts"
+import { blocked, message } from "../../agent-layer/secret-guard.ts"
 
 export default Plugin.define({
   id: "yoann.secret-guard",
   async setup(ctx) {
     await ctx.tool.hook("execute.before", async ({ tool, input }) => {
-      if (await blocked(tool, input)) {
-        throw new Error("Direct secret access blocked. Leave this operation to yoann.")
+      const reason = await blocked(tool, input)
+      if (reason) {
+        throw new Error(message(reason))
       }
     })
   },

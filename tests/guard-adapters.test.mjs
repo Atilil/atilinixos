@@ -47,3 +47,10 @@ test("both adapters block a fictitious secret path and allow a normal file", asy
   assert.deepEqual(await openCode("secret-guard", "cat example/README.md"), [])
   assert.equal(await pi("secret-guard", "cat example/README.md"), undefined)
 })
+
+test("both adapters name the rule that blocked the call", async () => {
+  const reason = /\(protected path: \/\.env\)/
+  await assert.rejects(openCode("secret-guard", "cat example/.env"), reason)
+  assert.match((await pi("secret-guard", "cat example/.env")).reason, reason)
+  assert.match((await pi("secret-guard", "env | grep CME")).reason, /secret manager or environment read: env/)
+})

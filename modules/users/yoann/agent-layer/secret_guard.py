@@ -68,6 +68,7 @@ GIT_LISTING_OPTION = re.compile(
     r"-[cdimotvnqz]|--(?:cached|deleted|modified|others|ignored|exclude-standard|error-unmatch|full-name|"
     r"verbose|non-matching|quiet|no-index)"
 )
+VAULT_API = re.compile(r"/v1/(?:secret|auth|sys|transit)/")
 MATERIAL = re.compile(r"-----BEGIN [\w ]*PRIVATE KEY-----|AGE-SECRET-KEY-1|Authorization:\s*(?:Basic|Bearer)\s+", re.I)
 
 
@@ -209,36 +210,51 @@ def without_data_arguments(text):
     return text
 
 
+def found(rule, regex, text):
+    """Name the rule and the matched text (a name or path, never a value) for the block message."""
+    match = regex.search(text)
+    return f"{rule}: {match[0].strip()[:60]}" if match else ""
+
+
 def blocked(tool, args):
-    if SECRET_TOOL.search(tool) or MATERIAL.search(json.dumps(args)):
-        return True
+    """Return why the call is blocked, or an empty string when it may run."""
+    if SECRET_TOOL.search(tool):
+        return f"secret tool: {tool}"
+    if MATERIAL.search(json.dumps(args)):
+        return "secret material in the arguments"
     if tool == "execute":
         code = args if isinstance(args, str) else args.get("code", args.get("script", ""))
         calls = re.findall(r"""tools(?:\s*(?:\.\w+|\[['"][\w.-]+['"]\]))+""", code)
         return (
-            not code or PROTECTED.search(code) or EXECUTABLE.search(code)
-            or MANAGER.search(code) or any(map(SECRET_TOOL.search, calls))
+            ("" if code else "empty script")
+            or found("protected path", PROTECTED, code)
+            or found("secret command", EXECUTABLE, code)
+            or found("secret manager or environment read", MANAGER, code)
+            or next((f"secret tool: {call}" for call in calls if SECRET_TOOL.search(call)), "")
         )
     if tool in {"patch", "apply_patch"}:
         patch = args if isinstance(args, str) else args["patchText"]
-        return any(protected(path.strip()) for path in re.findall(
-            r"^\s*\*\*\* (?:(?:Add|Update|Delete) File|Move to): (.+)$", patch, re.M
-        ))
+        paths = re.findall(r"^\s*\*\*\* (?:(?:Add|Update|Delete) File|Move to): (.+)$", patch, re.M)
+        return next((f"protected path: {path.strip()}" for path in paths if protected(path.strip())), "")
     if not isinstance(args, dict):
-        return False
+        return ""
     for key in ("path", "file_path", "filePath", "notebook_path", "workdir", "cwd", "pattern", "include", "glob"):
         value = args.get(key)
         if isinstance(value, str) and (PROTECTED.search(value) if key in {"pattern", "include", "glob"} else protected(value)):
-            return True
+            return f"protected path in {key}: {value[:60]}"
     if tool in {"shell", "bash"}:
         text = args.get("command", args.get("code", ""))
-        if not text or MANAGER.search(text):
-            return True
+        if not text:
+            return "empty command"
+        if reason := found("secret manager or environment read", MANAGER, text):
+            return reason
         text = without_data_arguments(text)
-        return PROTECTED.search(text) or EXECUTABLE.search(executable_text(text))
+        return found("protected path", PROTECTED, text) or found("secret command", EXECUTABLE, executable_text(text))
     url = args.get("url", "")
-    return bool(PROTECTED.search(url) or re.search(r"/v1/(?:secret|auth|sys|transit)/", url))
+    return found("protected URL", PROTECTED, url) or found("protected URL", VAULT_API, url)
 
 
 if __name__ == "__main__":
-    sys.exit(int(bool(blocked(sys.argv[1].lower(), json.load(sys.stdin)))))
+    reason = blocked(sys.argv[1].lower(), json.load(sys.stdin))
+    print(reason)
+    sys.exit(int(bool(reason)))
