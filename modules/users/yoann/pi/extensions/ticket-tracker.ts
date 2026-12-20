@@ -9,14 +9,13 @@ const REGISTRY = join(process.env.XDG_RUNTIME_DIR ?? tmpdir(), "pi-ticket-sessio
 const OWN_FILE = join(REGISTRY, `${process.pid}.json`)
 const ENTRY_TYPE = "ticket-tracker"
 
-type Source = "manual" | "worktree" | "forgejo"
+type Source = "worktree" | "forgejo"
 type Work = { ticket?: number; branch?: string; source: Source }
-type Published = Work & { pid: number; repo: string; session?: string; busy: boolean; updated: number }
+type Published = Partial<Work> & { pid: number; repo: string; session?: string; busy: boolean; updated: number }
 type Worktree = { path: string; branch: string }
 
-// Lower rank wins: a manual choice beats the worktree the agent touches,
-// which beats an issue the agent only reads on Forgejo.
-const RANK: Record<Source, number> = { manual: 0, worktree: 1, forgejo: 2 }
+// Lower rank wins: the worktree the agent touches beats an issue it only reads on Forgejo.
+const RANK: Record<Source, number> = { worktree: 0, forgejo: 1 }
 
 const ticketInBranch = (branch: string) => {
   const match = branch.match(/(?:^|\/)(\d+)-/)
@@ -92,7 +91,7 @@ export default function (pi: ExtensionAPI) {
     ui.setStatus(ENTRY_TYPE, `🎫 ${label(work ?? {})}`)
     ui.setTitle(`π ${work?.ticket ? `#${work.ticket} ` : ""}· ${repo}`)
     const entry: Published = {
-      ...(work ?? { source: "manual" }),
+      ...work,
       pid: process.pid,
       repo,
       session: pi.getSessionName(),
@@ -180,27 +179,6 @@ export default function (pi: ExtensionAPI) {
     if (event.toolName === "bash" && /git worktree add/.test(String((event.input as { command?: unknown }).command))) {
       worktrees = await loadWorktrees(process.cwd())
     }
-  })
-
-  pi.registerCommand("ticket", {
-    description: "Fixer le ticket de la session : /ticket 106 [branche], /ticket auto, /ticket off",
-    handler: async (args, ctx) => {
-      const [first, branch] = args.trim().split(/\s+/)
-      if (first === "auto") {
-        work = undefined
-        pi.appendEntry(ENTRY_TYPE, undefined)
-      } else if (first === "off") {
-        work = { source: "manual" }
-        pi.appendEntry(ENTRY_TYPE, work)
-      } else if (/^#?\d+$/.test(first ?? "")) {
-        work = { ticket: Number(first.replace("#", "")), branch, source: "manual" }
-        pi.appendEntry(ENTRY_TYPE, work)
-      } else {
-        ctx.ui.notify(`Ticket actuel : ${label(work ?? {})} (${work?.source ?? "auto"})`, "info")
-        return
-      }
-      publish()
-    },
   })
 
   pi.registerCommand("tickets", {
