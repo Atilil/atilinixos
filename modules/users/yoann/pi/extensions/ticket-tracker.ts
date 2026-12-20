@@ -12,11 +12,23 @@ const ENTRY_TYPE = "ticket-tracker"
 
 type Source = "worktree" | "forgejo"
 type Work = { ticket?: number; branch?: string; source: Source }
-type Published = Partial<Work> & { pid: number; repo: string; session?: string; busy: boolean; updated: number }
+type State = "idle" | "working" | "done" | "question" | "blocked" | "error"
+type Published = Partial<Work> & { pid: number; repo: string; session?: string; state: State; updated: number }
 type Worktree = { path: string; branch: string }
 
 // Lower rank wins: the worktree the agent touches beats an issue it only reads on Forgejo.
 const RANK: Record<Source, number> = { worktree: 0, forgejo: 1 }
+
+// Fixed 256-color codes rather than theme tokens, because themes have no orange.
+const paint = (color: number, text: string) => `\x1b[38;5;${color}m${text}\x1b[39m`
+const BULLET: Record<State, string> = {
+  idle: paint(244, "○"),
+  working: paint(220, "●"),
+  done: paint(40, "●"),
+  question: paint(208, "?"),
+  blocked: paint(196, "●"),
+  error: paint(196, "✕"),
+}
 
 const ticketInBranch = (branch: string) => {
   const match = branch.match(/(?:^|\/)(\d+)-/)
@@ -34,7 +46,9 @@ const isAlive = (pid: number) => {
 
 export default function (pi: ExtensionAPI) {
   let work: Work | undefined
-  let busy = false
+  let state: State = "idle"
+  let running = false
+  let outcome: State = "done"
   let repo = ""
   let worktrees: Worktree[] = []
   let showBoard = true
@@ -78,9 +92,8 @@ export default function (pi: ExtensionAPI) {
     const lines = sessions.map(s => {
       const self = s.pid === process.pid
       const marker = self ? theme.fg("accent", "◀") : " "
-      const state = s.busy ? theme.fg("warning", "●") : theme.fg("dim", "○")
       const text = `${s.session ? theme.fg("dim", `${s.session} · `) : ""}${s.repo} ${label(s)}`
-      return `${self ? theme.bold(text) : text} ${state} ${marker}`
+      return `${self ? theme.bold(text) : text} ${BULLET[s.state] ?? BULLET.idle} ${marker}`
     })
     ui.setWidget(
       ENTRY_TYPE,
@@ -105,7 +118,7 @@ export default function (pi: ExtensionAPI) {
       pid: process.pid,
       repo,
       session: pi.getSessionName(),
-      busy,
+      state,
       updated: Date.now(),
     }
     mkdirSync(REGISTRY, { recursive: true })
@@ -194,15 +207,33 @@ export default function (pi: ExtensionAPI) {
 
   pi.on("session_info_changed", async () => publish())
 
-  pi.on("agent_start", async () => {
-    busy = true
+  const setState = (next: State) => {
+    state = next
     publish()
+  }
+
+  pi.on("agent_start", async () => {
+    running = true
+    setState("working")
   })
 
-  pi.on("agent_settled", async () => {
-    busy = false
-    publish()
+  // A question asked in plain text ends the run like any answer, so only the
+  // final "?" tells it apart from finished work.
+  pi.on("agent_end", async event => {
+    const last = event.messages.findLast(m => m.role === "assistant")
+    if (last?.role !== "assistant") return
+    const text = last.content.flatMap(part => (part.type === "text" ? [part.text] : [])).join("").trim()
+    outcome = last.stopReason === "error" ? "error" : text.endsWith("?") ? "question" : "done"
   })
+
+  pi.on("agent_settled", async event => {
+    running = false
+    setState(event.aborted ? "idle" : outcome)
+  })
+
+  pi.on("ui_prompt_start", async () => setState("blocked"))
+
+  pi.on("ui_prompt_end", async () => setState(running ? "working" : "idle"))
 
   pi.on("tool_call", async event => {
     const next = detect(event.toolName, event.input as Record<string, unknown>)
