@@ -24,6 +24,10 @@ session links or AI attribution.
 PR/MR to `main` without asking, and push review updates the same way. Share
 the link and stop for human review.
 
+When PRs or deploy steps depend on each other, across repos too, open the
+message with a numbered list in application order. State the prerequisite in
+the dependent PR's body and open it as a draft until the prerequisite lands.
+
 When asked to address review feedback, read the review on the forge, test
 the fixes and commit them on the same branch. Update the existing PR/MR.
 Leave approval and merge to the user. Never push directly to `main`,
@@ -36,8 +40,11 @@ force-push or change branch protections.
 - Repo skills go in `.agents/skills/`, with a versioned link
   `.claude/skills → .agents/skills` for Claude Code.
 - In a worktree, the session keeps the devShell it started with. When the
-  branch changes the devShell or `flake.nix`, run commands through
-  `nix develop -c <command>`.
+  branch changes the devShell or `flake.nix`, or the work happens in another
+  repo than the session's, run commands through `nix develop -c <command>`
+  from that repo, `git commit` included: its pre-commit hooks need that
+  devShell's tools. Push only after the commit itself succeeded; a pipe such
+  as `| tail` hides its exit status.
 
 ## Code quality
 
