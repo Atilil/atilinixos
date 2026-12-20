@@ -10,20 +10,33 @@ const REGISTRY = join(process.env.XDG_RUNTIME_DIR ?? tmpdir(), "pi-ticket-sessio
 const OWN_FILE = join(REGISTRY, `${process.pid}.json`)
 const ENTRY_TYPE = "ticket-tracker"
 
-type Source = "worktree" | "forgejo"
+// pi-background-tasks answers status requests on its EventBus API v1.
+const BG_REQUEST = "pi-background-tasks:request:v1"
+const BG_RESPONSE = "pi-background-tasks:response:v1"
+const BG_TERMINAL = "pi-background-tasks:terminal:v1"
+type BgResponse = { request_id?: string; ok?: boolean; result?: { tasks?: { status: string; triggerOnCompletion: boolean }[] } }
+
+type Source = "implement" | "worktree" | "forgejo"
+// `source` tells where the ticket comes from; the branch always follows the last worktree touched.
 type Work = { ticket?: number; branch?: string; source: Source }
-type State = "idle" | "working" | "done" | "question" | "blocked" | "error"
+type State = "idle" | "working" | "waiting" | "done" | "question" | "blocked" | "error"
 type Published = Partial<Work> & { pid: number; repo: string; session?: string; state: State; updated: number }
 type Worktree = { path: string; branch: string }
 
-// Lower rank wins: the worktree the agent touches beats an issue it only reads on Forgejo.
-const RANK: Record<Source, number> = { worktree: 0, forgejo: 1 }
+// Lower rank wins. A session handles one ticket, which /implement names
+// explicitly; the worktree and Forgejo heuristics only fill in when it is absent.
+const RANK: Record<Source, number> = { implement: 0, worktree: 1, forgejo: 2 }
+
+// The prompt arrives raw, but the session history stores the skill expanded.
+const IMPLEMENT = /^\/(?:skill:)?implement(?:-spec)?\s+#?(\d+)\b/
+const IMPLEMENT_EXPANDED = /^<skill name="implement(?:-spec)?"[^>]*>[\s\S]*?<\/skill>\s*#?(\d+)\b/
 
 // Fixed 256-color codes rather than theme tokens, because themes have no orange.
 const paint = (color: number, text: string) => `\x1b[38;5;${color}m${text}\x1b[39m`
 const BULLET: Record<State, string> = {
   idle: paint(244, "○"),
   working: paint(220, "●"),
+  waiting: paint(75, "◷"),
   done: paint(40, "●"),
   question: paint(208, "?"),
   blocked: paint(196, "●"),
@@ -32,6 +45,21 @@ const BULLET: Record<State, string> = {
 
 const ticketInBranch = (branch: string) => {
   const match = branch.match(/(?:^|\/)(\d+)-/)
+  return match ? Number(match[1]) : undefined
+}
+
+// A branch without a number, like fix/punctuation, keeps the ticket found before.
+const merge = (current: Work | undefined, next: Work): Work => {
+  if (!current) return next
+  const branch = next.branch ?? current.branch
+  const replaces =
+    next.ticket !== undefined && (current.ticket === undefined || RANK[next.source] <= RANK[current.source])
+  return replaces ? { ticket: next.ticket, branch, source: next.source } : { ...current, branch }
+}
+
+const implementTicket = (text: string) => {
+  const trimmed = text.trim()
+  const match = trimmed.match(IMPLEMENT) ?? trimmed.match(IMPLEMENT_EXPANDED)
   return match ? Number(match[1]) : undefined
 }
 
@@ -54,6 +82,8 @@ export default function (pi: ExtensionAPI) {
   let showBoard = true
   let ui: ExtensionContext["ui"] | undefined
   let watcher: FSWatcher | undefined
+  let requests = 0
+  const subagents = new Set<string>()
 
   const label = (w: Partial<Work>) =>
     [w.ticket ? `#${w.ticket}` : undefined, w.branch].filter(Boolean).join(" ") || "aucun ticket"
@@ -126,8 +156,8 @@ export default function (pi: ExtensionAPI) {
     renderBoard()
   }
 
-  const assign = (next: Work) => {
-    if (work && RANK[next.source] > RANK[work.source]) return
+  const assign = (found: Work) => {
+    const next = merge(work, found)
     if (work?.ticket === next.ticket && work?.branch === next.branch && work?.source === next.source) return
     work = next
     pi.appendEntry(ENTRY_TYPE, work)
@@ -162,7 +192,7 @@ export default function (pi: ExtensionAPI) {
     const found = worktreeIn(JSON.stringify(input))
     if (found) return { ticket: ticketInBranch(found.branch), branch: found.branch, source: "worktree" }
     const ticket = forgejoTicket(toolName, input)
-    if (ticket !== undefined) return { ticket, branch: work?.branch, source: "forgejo" }
+    if (ticket !== undefined) return { ticket, source: "forgejo" }
   }
 
   const isWork = (data: unknown): data is Work =>
@@ -172,12 +202,21 @@ export default function (pi: ExtensionAPI) {
   // before the extension loaded still shows its ticket after /reload.
   const replay = (entries: ReturnType<ExtensionContext["sessionManager"]["getBranch"]>) => {
     for (const entry of entries) {
-      if (entry.type === "custom" && entry.customType === ENTRY_TYPE && isWork(entry.data)) work = entry.data
-      if (entry.type !== "message" || entry.message.role !== "assistant") continue
+      if (entry.type === "custom" && entry.customType === ENTRY_TYPE && isWork(entry.data)) {
+        work = merge(work, entry.data)
+      }
+      if (entry.type !== "message") continue
+      if (entry.message.role === "user") {
+        const content = entry.message.content
+        const text = typeof content === "string" ? content : content.flatMap(p => (p.type === "text" ? [p.text] : [])).join("")
+        const ticket = implementTicket(text)
+        if (ticket !== undefined) work = merge(work, { ticket, source: "implement" })
+      }
+      if (entry.message.role !== "assistant") continue
       for (const part of entry.message.content) {
         if (part.type !== "toolCall") continue
         const next = detect(part.name, part.arguments as Record<string, unknown>)
-        if (next && !(work && RANK[next.source] > RANK[work.source])) work = next
+        if (next) work = merge(work, next)
       }
     }
   }
@@ -212,6 +251,53 @@ export default function (pi: ExtensionAPI) {
     publish()
   }
 
+  // Counts the background tasks whose completion will wake this session up;
+  // without pi-background-tasks the request times out and counts none.
+  const backgroundTasks = () =>
+    new Promise<number>(resolve => {
+      const id = `${ENTRY_TYPE}-${process.pid}-${++requests}`
+      const finish = (count: number) => {
+        clearTimeout(timer)
+        off()
+        resolve(count)
+      }
+      const timer = setTimeout(() => finish(0), 1000)
+      const off = pi.events.on(BG_RESPONSE, data => {
+        const response = data as BgResponse
+        if (response.request_id !== id) return
+        const tasks = response.ok ? (response.result?.tasks ?? []) : []
+        finish(tasks.filter(t => t.status === "running" && t.triggerOnCompletion).length)
+      })
+      pi.events.emit(BG_REQUEST, {
+        schema_version: "pi-background-tasks.extension-request.v1",
+        request_id: id,
+        operation: "status",
+        payload: {},
+      })
+    })
+
+  // A run that ends while a background task or subagent still runs only
+  // pauses: their completion starts the next run.
+  const settle = async () => {
+    const pending = subagents.size + (await backgroundTasks())
+    if (!running) setState(pending > 0 ? "waiting" : "done")
+  }
+
+  const resettle = () => {
+    if (state === "waiting") void settle()
+  }
+
+  pi.events.on(BG_TERMINAL, resettle)
+  pi.events.on("subagents:started", data => {
+    subagents.add((data as { id: string }).id)
+  })
+  for (const channel of ["subagents:completed", "subagents:failed"]) {
+    pi.events.on(channel, data => {
+      subagents.delete((data as { id: string }).id)
+      resettle()
+    })
+  }
+
   pi.on("agent_start", async () => {
     running = true
     setState("working")
@@ -228,12 +314,18 @@ export default function (pi: ExtensionAPI) {
 
   pi.on("agent_settled", async event => {
     running = false
-    setState(event.aborted ? "idle" : outcome)
+    if (!event.aborted && outcome === "done") await settle()
+    else setState(event.aborted ? "idle" : outcome)
   })
 
   pi.on("ui_prompt_start", async () => setState("blocked"))
 
   pi.on("ui_prompt_end", async () => setState(running ? "working" : "idle"))
+
+  pi.on("input", async event => {
+    const ticket = implementTicket(event.text)
+    if (ticket !== undefined) assign({ ticket, source: "implement" })
+  })
 
   pi.on("tool_call", async event => {
     const next = detect(event.toolName, event.input as Record<string, unknown>)
