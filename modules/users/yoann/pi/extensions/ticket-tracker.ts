@@ -16,14 +16,18 @@ const BG_RESPONSE = "pi-background-tasks:response:v1"
 const BG_TERMINAL = "pi-background-tasks:terminal:v1"
 type BgResponse = { request_id?: string; ok?: boolean; result?: { tasks?: { status: string; triggerOnCompletion: boolean }[] } }
 
-type Source = "worktree" | "forgejo"
+type Source = "implement" | "worktree" | "forgejo"
+// `source` tells where the ticket comes from; the branch always follows the last worktree touched.
 type Work = { ticket?: number; branch?: string; source: Source }
 type State = "idle" | "working" | "waiting" | "done" | "question" | "blocked" | "error"
 type Published = Partial<Work> & { pid: number; repo: string; session?: string; state: State; updated: number }
 type Worktree = { path: string; branch: string }
 
-// Lower rank wins: the worktree the agent touches beats an issue it only reads on Forgejo.
-const RANK: Record<Source, number> = { worktree: 0, forgejo: 1 }
+// Lower rank wins. A session handles one ticket, which /implement names
+// explicitly; the worktree and Forgejo heuristics only fill in when it is absent.
+const RANK: Record<Source, number> = { implement: 0, worktree: 1, forgejo: 2 }
+
+const IMPLEMENT = /^\/(?:skill:)?implement(?:-spec)?\s+#?(\d+)\b/
 
 // Fixed 256-color codes rather than theme tokens, because themes have no orange.
 const paint = (color: number, text: string) => `\x1b[38;5;${color}m${text}\x1b[39m`
@@ -42,16 +46,18 @@ const ticketInBranch = (branch: string) => {
   return match ? Number(match[1]) : undefined
 }
 
-// A worktree whose branch carries no number keeps the ticket read on Forgejo
-// just before, and a Forgejo read fills the ticket such a worktree lacks.
-const merge = (current: Work | undefined, next: Work): Work | undefined => {
+// A branch without a number, like fix/punctuation, keeps the ticket found before.
+const merge = (current: Work | undefined, next: Work): Work => {
   if (!current) return next
-  if (RANK[next.source] > RANK[current.source]) {
-    return current.ticket === undefined && next.ticket !== undefined ? { ...current, ticket: next.ticket } : undefined
-  }
-  const inherits =
-    next.ticket === undefined && (current.source === "forgejo" || current.branch === next.branch)
-  return inherits ? { ...next, ticket: current.ticket } : next
+  const branch = next.branch ?? current.branch
+  const replaces =
+    next.ticket !== undefined && (current.ticket === undefined || RANK[next.source] <= RANK[current.source])
+  return replaces ? { ticket: next.ticket, branch, source: next.source } : { ...current, branch }
+}
+
+const implementTicket = (text: string) => {
+  const match = text.trim().match(IMPLEMENT)
+  return match ? Number(match[1]) : undefined
 }
 
 const isAlive = (pid: number) => {
@@ -149,7 +155,6 @@ export default function (pi: ExtensionAPI) {
 
   const assign = (found: Work) => {
     const next = merge(work, found)
-    if (!next) return
     if (work?.ticket === next.ticket && work?.branch === next.branch && work?.source === next.source) return
     work = next
     pi.appendEntry(ENTRY_TYPE, work)
@@ -184,7 +189,7 @@ export default function (pi: ExtensionAPI) {
     const found = worktreeIn(JSON.stringify(input))
     if (found) return { ticket: ticketInBranch(found.branch), branch: found.branch, source: "worktree" }
     const ticket = forgejoTicket(toolName, input)
-    if (ticket !== undefined) return { ticket, branch: work?.branch, source: "forgejo" }
+    if (ticket !== undefined) return { ticket, source: "forgejo" }
   }
 
   const isWork = (data: unknown): data is Work =>
@@ -195,13 +200,20 @@ export default function (pi: ExtensionAPI) {
   const replay = (entries: ReturnType<ExtensionContext["sessionManager"]["getBranch"]>) => {
     for (const entry of entries) {
       if (entry.type === "custom" && entry.customType === ENTRY_TYPE && isWork(entry.data)) {
-        work = merge(work, entry.data) ?? work
+        work = merge(work, entry.data)
       }
-      if (entry.type !== "message" || entry.message.role !== "assistant") continue
+      if (entry.type !== "message") continue
+      if (entry.message.role === "user") {
+        const content = entry.message.content
+        const text = typeof content === "string" ? content : content.flatMap(p => (p.type === "text" ? [p.text] : [])).join("")
+        const ticket = implementTicket(text)
+        if (ticket !== undefined) work = merge(work, { ticket, source: "implement" })
+      }
+      if (entry.message.role !== "assistant") continue
       for (const part of entry.message.content) {
         if (part.type !== "toolCall") continue
         const next = detect(part.name, part.arguments as Record<string, unknown>)
-        if (next) work = merge(work, next) ?? work
+        if (next) work = merge(work, next)
       }
     }
   }
@@ -306,6 +318,11 @@ export default function (pi: ExtensionAPI) {
   pi.on("ui_prompt_start", async () => setState("blocked"))
 
   pi.on("ui_prompt_end", async () => setState(running ? "working" : "idle"))
+
+  pi.on("input", async event => {
+    const ticket = implementTicket(event.text)
+    if (ticket !== undefined) assign({ ticket, source: "implement" })
+  })
 
   pi.on("tool_call", async event => {
     const next = detect(event.toolName, event.input as Record<string, unknown>)
