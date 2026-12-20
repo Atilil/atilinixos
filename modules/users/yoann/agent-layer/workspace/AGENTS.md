@@ -24,6 +24,10 @@ session links or AI attribution.
 PR/MR to `main` without asking, and push review updates the same way. Share
 the link and stop for human review.
 
+When PRs or deploy steps depend on each other, across repos too, open the
+message with a numbered list in application order. State the prerequisite in
+the dependent PR's body and open it as a draft until the prerequisite lands.
+
 When asked to address review feedback, read the review on the forge, test
 the fixes and commit them on the same branch. Update the existing PR/MR.
 Leave approval and merge to the user. Never push directly to `main`,
