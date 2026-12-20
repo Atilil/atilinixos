@@ -37,3 +37,11 @@ unless explicitly overridden by a repository's AGENTS.md
   without accessing the secrets themselves.
 - Check before editing sensitive files.
 - Get explicit approval before destructive changes.
+
+# Session logs
+
+Pi: past sessions live in `~/.pi/agent/sessions/--<cwd>--/*.jsonl`, where
+`<cwd>` is the working directory with `/` replaced by `-`. A repo's worktrees
+get their own directories (`--home-yoann-Projets-<repo>-<topic>--`), so cover
+them too when reviewing a project's sessions. Filter large files with `jq`
+before reading them.
