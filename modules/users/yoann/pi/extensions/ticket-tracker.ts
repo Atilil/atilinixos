@@ -2,6 +2,7 @@ import { mkdirSync, readdirSync, readFileSync, rmSync, watch, writeFileSync, typ
 import { tmpdir } from "node:os"
 import { basename, join } from "node:path"
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent"
+import { truncateToWidth, visibleWidth } from "@earendil-works/pi-tui"
 
 // Each pi process publishes what it works on in a shared runtime directory,
 // so every session can show the work of the sessions in the other Kitty panes.
@@ -74,15 +75,24 @@ export default function (pi: ExtensionAPI) {
       return
     }
     const theme = ui.theme
+    const lines = sessions.map(s => {
+      const self = s.pid === process.pid
+      const marker = self ? theme.fg("accent", "◀") : " "
+      const state = s.busy ? theme.fg("warning", "●") : theme.fg("dim", "○")
+      const text = `${s.session ? theme.fg("dim", `${s.session} · `) : ""}${s.repo} ${label(s)}`
+      return `${self ? theme.bold(text) : text} ${state} ${marker}`
+    })
     ui.setWidget(
       ENTRY_TYPE,
-      sessions.map(s => {
-        const self = s.pid === process.pid
-        const marker = self ? theme.fg("accent", "▶") : " "
-        const state = s.busy ? theme.fg("warning", "●") : theme.fg("dim", "○")
-        const text = `${s.repo} ${label(s)}${s.session ? theme.fg("dim", ` · ${s.session}`) : ""}`
-        return `${marker} ${state} ${self ? theme.bold(text) : text}`
+      () => ({
+        render: (width: number) =>
+          lines.map(line => {
+            const fitted = truncateToWidth(line, width)
+            return " ".repeat(Math.max(0, width - visibleWidth(fitted))) + fitted
+          }),
+        invalidate: () => {},
       }),
+      { placement: "belowEditor" },
     )
   }
 
