@@ -8,7 +8,7 @@
     };
 
   inputs = {
-    den.url = "github:denful/den/v0.20.0";
+    den.url = "github:denful/den/v0.21.0";
     flake-file.url = "github:vic/flake-file/v0.8.0";
     flake-parts = {
       url = "github:hercules-ci/flake-parts";
