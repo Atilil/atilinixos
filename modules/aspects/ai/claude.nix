@@ -11,7 +11,7 @@ _: {
 
     programs.claude-code = {
       enable = true;
-      package = lib.mkDefault pkgs.unstable.claude-code;
+      package = lib.mkDefault pkgs.llm-agents.claude-code;
       enableMcpIntegration = true;
     };
   };

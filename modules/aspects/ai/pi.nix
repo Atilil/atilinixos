@@ -7,7 +7,7 @@ _: {
   }: {
     programs.pi-coding-agent = {
       enable = true;
-      package = lib.mkDefault pkgs.unstable.pi-coding-agent;
+      package = lib.mkDefault pkgs.llm-agents.pi;
     };
 
     # The pi HM module has no MCP integration. A store file also makes `pi mcp add`
