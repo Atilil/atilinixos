@@ -57,7 +57,7 @@ force-push or change branch protections.
 
 ## Repository layout
 
-This directory is the local root of a multi-repo workspace. `nixos/`, `corne/`,
+This directory is the local root of a multi-repo workspace. `nixos/`, `keyboards/`,
 `jellyfin/` and `homelab/ops/` carry their own `AGENTS.md`; the other `homelab/`
 repos have none — their facts live in `README.md`, `docs/` and the code (see
 *Where facts live*).
@@ -72,7 +72,7 @@ source of truth for their paths and remotes.
 | `notes/` | `gitlab.com:atilili/notes` | Obsidian vault (working notes) |
 | `wiki/` | `gitlab.com:atilili/wiki` | BookStack documentation export |
 | `quickdata/` | local | NocoDB infrastructure project |
-| `corne/` | local | Corne keyboard QMK firmware + userspace |
+| `keyboards/` | `forge.macopla.com:yoann/keyboards` | DIY keyboard firmware monorepo: Corne (QMK), Totem (ZMK, USB dongle) |
 | `jellyfin/` | local dir; repos `github.com:Atilil/{jellyfin-plugins,jellytag,watchsync}` | User's own Jellyfin plugins |
 | `forks/` | local dir; e.g. `github.com:Atilil/noctalia-greeter` | Forks of upstream projects |
 | `learning/` | local | Course material and exercises |
@@ -122,4 +122,4 @@ An open question needing several sources reconciled → research.
 
 ---
 
-**Last updated:** 2026-12-16
+**Last updated:** 2026-12-22
