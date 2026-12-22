@@ -7,8 +7,8 @@ the authenticated account. Forgejo needs the OpenBao
 session opened by `use openbao` in `.envrc`.
 
 `modules/users/yoann/mcp.nix` declares the authenticated Forgejo and GitHub
-servers for yoann. The Claude Code and OpenCode adapters each add this group
-once. Pi uses only the generic servers from `modules/aspects/ai/mcp.nix`.
+servers for yoann. Claude Code and OpenCode use both. Pi adds only Forgejo
+to the generic servers from `modules/aspects/ai/mcp.nix`.
 
 If MCP does not cover an operation, leave it to yoann. Never retrieve the
 underlying credentials.

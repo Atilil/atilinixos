@@ -10,6 +10,8 @@ _: {
   }: let
     link = path: config.lib.file.mkOutOfStoreSymlink "${flakePath}/modules/users/yoann/${path}";
   in {
+    ai.piMcpCommands.forgejo = config.ai.authenticatedMcpServers.forgejo;
+
     programs.pi-coding-agent = {
       # pi installs npm packages itself and needs npm on its PATH;
       # pi-lens finds its language servers there instead of downloading them

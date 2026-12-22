@@ -23,8 +23,7 @@ _: {
         exec ${pkgs.unstable.forgejo-mcp}/bin/forgejo-mcp --transport stdio
     '';
   in {
-    # Kept out of programs.mcp, which every harness receives: only adapters with per-tool
-    # approval (Claude Code, opencode) inject this group.
+    # Keep these out of programs.mcp so each adapter can limit access to approved servers.
     options.ai.authenticatedMcpServers = lib.mkOption {
       type = lib.types.attrsOf lib.types.str;
       readOnly = true;
