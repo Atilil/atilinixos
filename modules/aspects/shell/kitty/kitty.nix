@@ -16,6 +16,8 @@
           size = 12;
         };
         keybindings = {
+          "kitty_mod+0" = "change_font_size all 0";
+          "kitty_mod+." = "change_font_size all +2.0";
           # Maximise/restore the current window (stack layout)
           "kitty_mod+m" = "toggle_layout stack";
           # New window, same cwd (and same host/dir if source is an SSH session)
