@@ -1,4 +1,9 @@
 {
   "ignore": [".pi/tasks/"],
+  "lsp": {
+    "serverOverrides": {
+      "terraform": { "command": ["tofu-ls", "serve"] }
+    }
+  },
   "typos": { "enabled": false }
 }
