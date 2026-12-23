@@ -35,6 +35,7 @@ _: {
         usage() {
           echo "usage: agent-session <claude|pi>    start a new agent" >&2
           echo "       agent-session <name>         show an agent again" >&2
+          echo "       agent-session stop <name>    stop an agent" >&2
           echo "       agent-session list           list the agents that no window shows" >&2
           exit 2
         }
@@ -69,6 +70,13 @@ _: {
             done
         }
 
+        if [[ $# == 2 && "$1" == stop ]]; then
+          # Without its record, the agent counts as quit and is not reopened
+          rm -f "$records/''${2##*/}"
+          shpool kill "$2"
+          exit
+        fi
+
         (($# == 1)) || usage
         case "$1" in
           list)
@@ -93,9 +101,9 @@ _: {
           printf '\e[>7u\e[?2004h'
         else
           if [[ ! -f "$record" ]]; then
+            # It quit after the last save: the window comes back as a plain shell
             unlink_window
-            echo "agent-session: $name has quit" >&2
-            exit 1
+            exit 0
           fi
           if ! cd "$(<"$record")"; then
             unlink_window

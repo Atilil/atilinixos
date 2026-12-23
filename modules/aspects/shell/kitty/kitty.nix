@@ -23,6 +23,9 @@
           # New window, same cwd (and same host/dir if source is an SSH session)
           "f1" = "new_window_with_cwd";
           "f12" = "close_session";
+          # Also stop the idle agents they show, and ask about the working ones
+          "kitty_mod+w" = "kitten close_pane.py window";
+          "kitty_mod+q" = "kitten close_pane.py tab";
           "f9" = "goto_session -1";
           # New tab, same cwd, joins the active session if any
           "ctrl+shift+t" = "new_tab_with_cwd";
@@ -93,6 +96,8 @@
           # Dynamic theming with noctalia
           include themes/noctalia.conf
 
+          watcher close_pane.py
+
           # Better underline, default was very thin on my screen
           modify_font underline_position 3
           modify_font underline_thickness 125%
@@ -151,6 +156,11 @@
         autosave = {
           source = ./scripts/autosave.py;
           target = "kitty/autosave.py";
+        };
+
+        closePane = {
+          source = ./scripts/close_pane.py;
+          target = "kitty/close_pane.py";
         };
 
         tabBar = {

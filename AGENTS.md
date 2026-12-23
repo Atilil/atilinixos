@@ -144,7 +144,8 @@ Decisions: `docs/adr/`.
 - **Kitty sessions**: `kitty/sessions/*.kitty-session` are only starting points.
   `kitty/scripts/autosave.py` saves the open state to `~/.local/state/kitty/sessions/`,
   which F8 opens first; Ctrl+R in F8 opens the starting point again. A bare `pi` or
-  `claude` runs in shpool through `agent-session` and survives its window.
+  `claude` runs in shpool through `agent-session` and survives Kitty. Only the close
+  shortcuts of `kitty/scripts/close_pane.py` stop an agent: when in doubt, keep it running.
 - **Claude Code**: leave `programs.claude-code.settings` and `context` unset
   because Home Manager would make them read-only. Settings invoke commands
   from PATH (`claude-hud`) or `~/.claude/hooks/<script>`, never `/nix/store`.
