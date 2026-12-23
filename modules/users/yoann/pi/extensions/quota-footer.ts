@@ -60,16 +60,25 @@ function gauges(width: number, ctx: ExtensionContext, usage: ContextUsage, accou
   const limit = usage?.contextWindow ?? ctx.model?.contextWindow ?? 0
   const used = usage?.tokens ?? null
   const percent = used != null && limit > 0 ? used / limit * 100 : undefined
-  const narrow = width < 66
-  const tiny = width < 44
+  const gap = "   "
+  const minProvider = 55
+  const pairWidth = 2 * minProvider + gap.length
+  const minContext = 44
+  const inlineWidth = minContext + gap.length + pairWidth
+  const inline = width >= inlineWidth
+  const paired = width >= pairWidth
+  const maxColumn = 64
+  const contextWidth = Math.min(maxColumn, inline ? minContext + Math.floor((width - inlineWidth) / 3) : width)
+  const available = inline ? width - contextWidth - gap.length : width
+  const column = Math.min(maxColumn, paired ? Math.floor((available - gap.length) / 2) : width)
+  const narrow = column < minProvider
+  const tiny = column < 44
   const labelWidth = narrow ? 4 : 9
   const count = `${used == null ? "—" : tokens(used)}/${limit ? tokens(limit) : "—"}`
   const detail = narrow ? count : `${percent == null ? "—" : percent.toFixed(1) + "%"} ${count}`
-  const trailing = Math.max(15, detail.length)
-  const middle = " 100% 00:00   "
-  const span = width - labelWidth - trailing - 1
-  const left = Math.max(1, Math.floor((span - middle.length - 4) / 2))
-  const right = Math.max(1, span - left - middle.length - 4)
+  const barSpace = column - labelWidth - "[] 100% 00:00   [] 100% lun. 00:00".length
+  const left = Math.floor(barSpace / 2)
+  const right = barSpace - left
   const label = (name: string) => (narrow ? name.slice(0, 3) : name).padEnd(labelWidth)
   const now = Date.now() / 1000
   const row = (name: string, account: Account | undefined, active: boolean) => {
@@ -83,9 +92,13 @@ function gauges(width: number, ctx: ExtensionContext, usage: ContextUsage, accou
     return `${title}${bar(left, short?.usedPercent)} ${first}   ${bar(right, week?.usedPercent)} ${last}`
   }
   const provider = ctx.model?.provider
-  const context = tiny ? detail : `${bar(span - 2, percent, { used, limit })} ${detail.padStart(narrow ? 0 : detail.length + (percent != null && percent >= 10 ? 0 : 1))}`
-  return [label("Contexte") + context, row("OpenAI", accounts.codex, provider === "openai" || provider === "openai-codex"),
-    row("Claude", accounts.claude, provider === "claude-code" || provider === "anthropic")]
+  const openai = row("OpenAI", accounts.codex, provider === "openai" || provider === "openai-codex")
+  const claude = row("Claude", accounts.claude, provider === "claude-code" || provider === "anthropic")
+  const size = contextWidth - labelWidth - detail.length - 3
+  const context = label("Contexte") + (tiny ? detail : `${bar(size, percent, { used, limit })} ${detail}`)
+  if (inline) return [[context, openai, claude].join(gap)]
+  if (paired) return [context, openai + gap + claude]
+  return [context, openai, claude]
 }
 
 function statistics(ctx: ExtensionContext) {
@@ -146,9 +159,12 @@ export default function (pi: ExtensionAPI) {
           const branch = footer.getGitBranch()
           const path = [manager.getCwd().replace(homedir(), "~"), branch && `(${branch})`, manager.getSessionName()].filter(Boolean).join(" ")
           const status = [...footer.getExtensionStatuses().values()].join("  ")
-          const lines = [theme.fg("dim", path), ...gauges(width, ctx, usage, accounts),
-            left + " ".repeat(Math.max(2, width - visibleWidth(left + right))) + right]
-          if (status) lines.push(status)
+          const lines = [theme.fg("dim", path)]
+          const space = width - visibleWidth(path) - visibleWidth(status)
+          if (status && space >= 2) lines[0] += " ".repeat(space) + status
+          lines.push(...gauges(width, ctx, usage, accounts),
+            left + " ".repeat(Math.max(2, width - visibleWidth(left + right))) + right)
+          if (status && space < 2) lines.push(status)
           return lines.map(line => truncateToWidth(line, width))
         },
       }

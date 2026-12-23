@@ -119,20 +119,32 @@ export default function (pi: ExtensionAPI) {
       return
     }
     const theme = ui.theme
-    const lines = sessions.map(s => {
+    const entries = sessions.map(s => {
       const self = s.pid === process.pid
-      const marker = self ? theme.fg("accent", "◀") : " "
+      const marker = self ? theme.fg("accent", " ◀") : ""
       const text = `${s.session ? theme.fg("dim", `${s.session} · `) : ""}${s.repo} ${label(s)}`
-      return `${self ? theme.bold(text) : text} ${BULLET[s.state] ?? BULLET.idle} ${marker}`
+      return { title: self ? theme.bold(text) : text, suffix: ` ${BULLET[s.state] ?? BULLET.idle}${marker}` }
     })
     ui.setWidget(
       ENTRY_TYPE,
       () => ({
-        render: (width: number) =>
-          lines.map(line => {
-            const fitted = truncateToWidth(line, width)
-            return " ".repeat(Math.max(0, width - visibleWidth(fitted))) + fitted
-          }),
+        render(width: number) {
+          const lines: string[] = []
+          let row = ""
+          for (const { title, suffix } of entries) {
+            const room = width - visibleWidth(suffix)
+            const item = room > 0 ? truncateToWidth(title, room) + suffix : truncateToWidth(suffix.trim(), width)
+            const next = row ? row + "   " + item : item
+            if (row && visibleWidth(next) > width) {
+              lines.push(row)
+              row = item
+            } else {
+              row = next
+            }
+          }
+          lines.push(row)
+          return lines.map(line => " ".repeat(Math.max(0, width - visibleWidth(line))) + line)
+        },
         invalidate: () => {},
       }),
       { placement: "belowEditor" },
@@ -141,7 +153,6 @@ export default function (pi: ExtensionAPI) {
 
   const publish = () => {
     if (!ui) return
-    ui.setStatus(ENTRY_TYPE, `🎫 ${label(work ?? {})}`)
     ui.setTitle(`π ${work?.ticket ? `#${work.ticket} ` : ""}· ${repo}`)
     const entry: Published = {
       ...work,
