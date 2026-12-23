@@ -1,0 +1,162 @@
+# Global watcher that saves the open project sessions, so that kitty-session-picker
+# can bring back their tabs, splits and agents after kitty closes.
+import json
+import os
+import re
+import shlex
+import time
+from pathlib import Path
+
+from kitty.config import atomic_save
+from kitty.constants import config_dir, unserialize_launch_flag
+from kitty.fast_data_types import add_timer
+from kitty.launch import parse_launch_args
+from kitty.session import default_save_as_session_opts, session_launch_line
+from kitty.utils import log_error, shlex_split
+
+PROJECTS = Path(config_dir) / "sessions"
+SAVED = Path.home() / ".local/state/kitty/sessions"
+
+# Set by agent-session (aspects/ai/shpool.nix) on the window that shows an agent
+AGENT_VAR = "AGENT_SESSION"
+EDITORS = {"nvim", "vim"}
+# Any other command comes back as an empty shell: rerunning `tofu apply` or `rm`
+# because a window was restored would be dangerous.
+RESTORABLE = EDITORS | {"lazygit", "yazi", "gh-dash"}
+LAUNCHER = ["kitten", "run-shell", "direnv", "exec", "."]
+PLAIN_COMMAND = re.compile(r"[\w./+=:,@ -]+")
+
+SAVE_DELAY = 1.0
+# The windows of a closing session disappear one after the other. Waiting for the
+# last one avoids saving a session that is only half closed.
+CLOSE_DELAY = 1.5
+
+OWNER_LINE = f"# saved by {os.getpid()}-{time.time_ns()}"
+
+_state = {"scheduled": False, "not_before": 0.0, "quitting": False}
+_last_saved: dict[str, str] = {}
+
+
+def _schedule(boss, delay=SAVE_DELAY):
+    if _state["scheduled"] or _state["quitting"]:
+        return
+    _state["scheduled"] = True
+    add_timer(lambda _: _on_timer(boss), delay, False)
+
+
+def _on_timer(boss):
+    _state["scheduled"] = False
+    remaining = _state["not_before"] - time.monotonic()
+    if remaining > 0:
+        _schedule(boss, remaining)
+    else:
+        _save_all(boss)
+
+
+def _project_windows(boss):
+    projects = {}
+    for tab in boss.all_tabs:
+        for group in tab.windows.groups:
+            if not group.windows:
+                continue
+            # The other windows of a group are overlays, such as the F7 and F8 pickers
+            window = group.windows[0]
+            name = window.effective_session_name
+            if name and (PROJECTS / f"{name}.kitty-session").exists():
+                projects.setdefault(name, set()).add(window)
+    return projects
+
+
+def _save_all(boss):
+    if _state["quitting"]:
+        return
+    projects = _project_windows(boss)
+    for name in _last_saved.keys() - projects.keys():
+        del _last_saved[name]
+    for name, windows in projects.items():
+        try:
+            _save(boss, name, frozenset(windows))
+        except (KeyError, OSError, ValueError) as err:
+            log_error(f"Failed to save the session {name}: {err!r}")
+
+
+def _save(boss, name, windows):
+    path = SAVED / f"{name}.kitty-session"
+    # The last kitty process that opened a session owns its file. Another process
+    # that still shows it lost its agents to the new one and must not save that.
+    if name in _last_saved and path.exists():
+        with path.open() as f:
+            if f.readline().rstrip("\n") != OWNER_LINE:
+                return
+
+    opts = default_save_as_session_opts()
+    lines = []
+    for tab_manager in boss.all_tab_managers:
+        lines += tab_manager.serialize_state_as_session(
+            str(path), windows, is_first=not lines, ser_opts=opts
+        )
+    if not lines:
+        return
+    lines = [
+        _launch_line(boss, line) if line.startswith("launch ") else line
+        for line in lines
+    ]
+    text = "\n".join([OWNER_LINE, *lines, ""])
+    if text != _last_saved.get(name):
+        SAVED.mkdir(parents=True, exist_ok=True)
+        atomic_save(text.encode(), str(path))
+        _last_saved[name] = text
+
+
+def _launch_line(boss, line):
+    _, serialized, *args = shlex_split(line, True)
+    window_id = json.loads(serialized.removeprefix(unserialize_launch_flag))["id"]
+    launched = parse_launch_args(args).args
+    options = args[: len(args) - len(launched)]
+    command = _command(boss.window_id_map[window_id], launched)
+    if not EDITORS.intersection(command):
+        # Left behind by nvim, it would disable ctrl+h/j/k/l in the restored shell
+        options = [o for o in options if not o.startswith("--var=IS_NVIM=")]
+    return session_launch_line(["launch", serialized, *options, *command])
+
+
+def _command(window, launched):
+    if agent := window.user_vars.get(AGENT_VAR):
+        return ["kitten", "run-shell", "agent-session", agent]
+    if window.at_prompt:
+        return []
+    if typed := window.last_cmd_cmdline:
+        try:
+            program, *args = shlex.split(typed)
+        except ValueError:
+            return []
+        if program not in RESTORABLE:
+            return []
+        return [*LAUNCHER, program, *(args if PLAIN_COMMAND.fullmatch(typed) else [])]
+    prefix, program = launched[: len(LAUNCHER)], launched[len(LAUNCHER) :]
+    if prefix == LAUNCHER and program and program[0] in RESTORABLE:
+        return launched
+    return []
+
+
+def on_close(boss, window, data):
+    _state["not_before"] = time.monotonic() + CLOSE_DELAY
+    _schedule(boss)
+
+
+def on_quit(boss, window, data):
+    if data.get("confirmed"):
+        _save_all(boss)
+        # Programs stop one by one while kitty quits
+        _state["quitting"] = True
+
+
+def _on_change(boss, window, data):
+    _schedule(boss)
+
+
+on_resize = _on_change
+on_set_user_var = _on_change
+on_cwd_change = _on_change
+on_cmd_startstop = _on_change
+on_tab_bar_dirty = _on_change

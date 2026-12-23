@@ -141,6 +141,10 @@ Decisions: `docs/adr/`.
 - **Plasma sessions**: an overlay in `wm/plasma.nix` strips the X11 session
   from `plasma-workspace.sessions`. Never `mkForce`
   `services.displayManager.sessionPackages`: it drops the other aspects' sessions.
+- **Kitty sessions**: `kitty/sessions/*.kitty-session` are only starting points.
+  `kitty/scripts/autosave.py` saves the open state to `~/.local/state/kitty/sessions/`,
+  which F8 opens first; Ctrl+R in F8 opens the starting point again. A bare `pi` or
+  `claude` runs in shpool through `agent-session` and survives its window.
 - **Claude Code**: leave `programs.claude-code.settings` and `context` unset
   because Home Manager would make them read-only. Settings invoke commands
   from PATH (`claude-hud`) or `~/.claude/hooks/<script>`, never `/nix/store`.

@@ -64,7 +64,8 @@ def _launched_exe(cmdline: list[str]) -> str | None:
         elif name == "direnv" and args[1:2] == ["exec"]:
             args = args[3:]
         elif name == "agent-session":
-            args = args[1:]
+            # `agent-session pi` or `agent-session pi-<id>`
+            return args[1].partition("-")[0] if args[1:] else None
         else:
             return args[0]
     return None
@@ -91,6 +92,8 @@ def _process_name(tab_id: int) -> str | None:
         window = tab.active_window
     if window is None:
         return None
+    if agent := window.user_vars.get("AGENT_SESSION"):
+        return agent.partition("-")[0]
     # Oldest PID: the highest one is a child (e.g. claude's MCP servers), not the program.
     # Launch argv as fallback: the first draw happens before the program has started.
     procs = window.child.foreground_processes

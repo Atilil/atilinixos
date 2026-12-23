@@ -8,7 +8,7 @@ focus
 # Claude tab
 new_tab [Claude]
 cd /home/yoann/Projets/homelab/renovate-config
-launch kitten run-shell direnv exec . claude --continue
+launch kitten run-shell agent-session claude
 
 # Git tab
 new_tab [Lazygit]

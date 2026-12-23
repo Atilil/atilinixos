@@ -5,41 +5,147 @@ _: {
     pkgs,
     ...
   }: let
-    # Runs a coding agent that outlives its terminal window. The session name comes
-    # from the directory, so a copied kitty session never attaches to another project.
+    # Runs inside shpool. The record of an agent lives until the agent quits, so an
+    # agent killed by a reboot can be reopened on its own conversation.
+    agentRunner = pkgs.writeShellApplication {
+      name = "agent-session-runner";
+      text = ''
+        record="$1"
+        shift
+
+        # Unlike `direnv exec`, this still starts the agent when .envrc is not allowed
+        eval "$(direnv export bash)" || true
+
+        status=0
+        "$@" || status=$?
+
+        # Above 128 a signal killed the agent, except 130 which is Ctrl+C
+        if ((status <= 128 || status == 130)); then
+          rm -f "$record"
+        fi
+        exit "$status"
+      '';
+    };
+
+    # Runs a coding agent that outlives its terminal window
     agentSession = pkgs.writeShellApplication {
       name = "agent-session";
-      runtimeInputs = [config.services.shpool.package pkgs.jq];
+      runtimeInputs = [config.services.shpool.package pkgs.jq pkgs.util-linux];
       text = ''
-        if (($# != 1)); then
-          echo "usage: agent-session <claude|pi>" >&2
+        usage() {
+          echo "usage: agent-session <claude|pi>    start a new agent" >&2
+          echo "       agent-session <name>         show an agent again" >&2
+          echo "       agent-session list           list the agents that no window shows" >&2
           exit 2
-        fi
-        agent="$1"
-        project="''${PWD#"$HOME"/}"
-        session="''${project//\//-}-$agent"
+        }
 
-        # The agent enables extended keys and bracketed paste once, at startup, and
-        # shpool does not replay them: without this, Shift+Enter and pasted
-        # newlines submit the prompt after a reattach (shell-pool/shpool#44).
-        if shpool list --json | jq -e --arg name "$session" 'any(.sessions[]; .name == $name)' >/dev/null; then
+        records="$HOME/.local/state/agent-session"
+
+        is_running() {
+          shpool list --json | jq -e --arg name "$1" 'any(.sessions[]; .name == $name)' >/dev/null
+        }
+
+        # Kitty saves this variable with the window (kitty/scripts/autosave.py)
+        link_window() {
+          printf '\e]1337;SetUserVar=AGENT_SESSION=%s\a' "$(printf '%s' "$1" | base64 -w0)"
+        }
+        unlink_window() {
+          printf '\e]1337;SetUserVar=AGENT_SESSION\a'
+        }
+
+        # Prints: name, directory, label
+        list_hidden() {
+          shpool list --json |
+            jq -r '.sessions[] | select(.status == "Disconnected")
+              | [.name, (.started_at_unix_ms / 1000 | strflocaltime("%d/%m %H:%M"))] | @tsv' |
+            while IFS=$'\t' read -r name started; do
+              dir="$HOME"
+              label="$name"
+              if [[ -f "$records/$name" ]]; then
+                dir="$(<"$records/$name")"
+                label="''${name%%-*}  ''${dir/#"$HOME"/\~}"
+              fi
+              printf '%s\t%s\t%s  (started %s)\n' "$name" "$dir" "$label" "$started"
+            done
+        }
+
+        (($# == 1)) || usage
+        case "$1" in
+          list)
+            list_hidden
+            exit
+            ;;
+          claude | pi)
+            name="$1-$(uuidgen)"
+            mkdir -p "$records"
+            printf '%s\n' "$PWD" >"$records/$name"
+            ;;
+          "" | -* | */*) usage ;;
+          *) name="$1" ;;
+        esac
+        record="$records/$name"
+
+        command=()
+        if is_running "$name"; then
+          # The agent enables extended keys and bracketed paste once, at startup, and
+          # shpool does not replay them: without this, Shift+Enter and pasted
+          # newlines submit the prompt after a reattach (shell-pool/shpool#44).
           printf '\e[>7u\e[?2004h'
+        else
+          if [[ ! -f "$record" ]]; then
+            unlink_window
+            echo "agent-session: $name has quit" >&2
+            exit 1
+          fi
+          if ! cd "$(<"$record")"; then
+            unlink_window
+            rm -f "$record"
+            exit 1
+          fi
+
+          agent="''${name%%-*}"
+          id="''${name#*-}"
+          option="--session-id"
+          # Claude Code refuses to create a conversation that already exists
+          if [[ "$agent" == claude ]] && compgen -G "$HOME/.claude/projects/*/$id.jsonl" >/dev/null; then
+            option="--resume"
+          fi
+          # shpool starts from an empty environment: zsh restores the session
+          # variables through zshenv.
+          printf -v run '%q ' ${lib.getExe agentRunner} "$record" "$agent" "$option" "$id"
+          command=(--cmd "${lib.getExe pkgs.zsh} -c \"exec $run\"")
         fi
 
-        # shpool starts from an empty environment: zsh restores the session
-        # variables through zshenv, then direnv loads the project.
+        link_window "$name"
         status=0
-        shpool attach --force --dir . \
-          --cmd "${lib.getExe pkgs.zsh} -c 'exec direnv exec . $agent --continue'" \
-          -- "$session" || status=$?
+        shpool attach --force --dir . "''${command[@]}" -- "$name" || status=$?
 
         # After a detach, the agent is not there to reset the terminal
         printf '\e[<u\e[?2004l'
+
+        # The agent quit, or another window took it. Otherwise shpool itself stopped:
+        # the window keeps its link, so that the agent comes back with the session.
+        if [[ ! -f "$record" ]] || is_running "$name"; then
+          unlink_window
+        fi
         exit "$status"
       '';
     };
   in {
     home.packages = [agentSession];
+
+    # A bare `claude` or `pi` typed in Kitty starts an agent that outlives its window
+    programs.zsh.initContent = ''
+      _persistent_agent() {
+        if (($# == 1)) && [[ $TERM == xterm-kitty && -t 0 && -t 1 && -z $SHPOOL_SESSION_NAME && -z $SSH_CONNECTION ]]; then
+          agent-session "$1"
+        else
+          command "$@"
+        fi
+      }
+      claude() { _persistent_agent claude "$@" }
+      pi() { _persistent_agent pi "$@" }
+    '';
 
     services.shpool = {
       enable = true;

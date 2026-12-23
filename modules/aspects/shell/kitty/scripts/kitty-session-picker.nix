@@ -1,15 +1,19 @@
 _: {
   den.aspects.kitty.homeManager = {pkgs, ...}: let
-    # fzf picker to open saved .kitty-session files and SSH hosts (~/.ssh/config) as sessions;
-    # replaces the native goto_session-on-directory picker.
+    # fzf picker to open projects, SSH hosts (~/.ssh/config) and hidden agents.
+    # A project opens as autosave.py last saved it. Its file in kitty/sessions is only
+    # the starting point, which Ctrl+R opens again.
+    # Replaces the native goto_session-on-directory picker.
     # Adapted from https://github.com/linkarzu/dotfiles-latest/blob/main/kitty/scripts/kitty-zoxide-session.sh
     kittySessionPicker = pkgs.writeShellApplication {
       name = "kitty-session-picker";
-      runtimeInputs = [pkgs.fzf];
+      runtimeInputs = [pkgs.fzf pkgs.jq];
       text = ''
         set -euo pipefail
 
         session_dir="/tmp/kitty-picker-sessions"
+        project_dir="$HOME/.config/kitty/sessions"
+        saved_dir="$HOME/.local/state/kitty/sessions"
 
         collect_ssh_config_files() {
           local root_config="$HOME/.ssh/config"
@@ -71,18 +75,50 @@ _: {
           done
         }
 
-        print_saved_session_lines() {
+        print_project_lines() {
           shopt -s nullglob
-          for f in "$HOME/.config/kitty/sessions"/*.kitty-session; do
+          for f in "$project_dir"/*.kitty-session; do
             name="$(basename "$f" .kitty-session)"
-            printf "sess:%s\t%s\n" "$f" "$name"
+            printf "sess:%s\t%s\n" "$name" "$name"
           done
           shopt -u nullglob
         }
 
+        # agent-session comes from the `ai` bundle, which not every user has
+        print_hidden_agent_lines() {
+          command -v agent-session >/dev/null || return 0
+          agent-session list | while IFS=$'\t' read -r name dir label; do
+            printf "agent:%s:%s\tagent: %s\n" "$name" "$dir" "$label"
+          done
+        }
+
         print_menu_lines() {
-          print_saved_session_lines
+          print_project_lines
+          print_hidden_agent_lines || true
           print_ssh_menu_lines
+        }
+
+        is_open() {
+          kitty @ ls | jq -e --arg name "$1" 'any(.[].tabs[].windows[]; .session_name == $name)' >/dev/null
+        }
+
+        open_project() {
+          local file="$saved_dir/$1.kitty-session"
+          [[ -f "$file" ]] || file="$project_dir/$1.kitty-session"
+          kitty @ action goto_session "$file"
+        }
+
+        reset_project() {
+          if is_open "$1"; then
+            read -rsn1 -p "$1 is open: close it first (F7, Esc, d). Press any key." || true
+            return
+          fi
+          kitty @ action goto_session "$project_dir/$1.kitty-session"
+        }
+
+        open_agent() {
+          kitty @ launch --type=tab --add-to-session=. --cwd="$2" \
+            kitten run-shell agent-session "$1" >/dev/null
         }
 
         focus_or_launch_ssh() {
@@ -101,7 +137,7 @@ _: {
 
         menu_lines="$(print_menu_lines)"
         if [[ -z "''${menu_lines:-}" ]]; then
-          echo "Nothing to show (no saved sessions or SSH hosts)."
+          echo "Nothing to show (no projects, agents or SSH hosts)."
           exit 1
         fi
 
@@ -109,11 +145,11 @@ _: {
         fzf_out="$(
           printf "%s\n" "$menu_lines" |
             fzf --exact --ansi --height=100% --reverse \
-              --header="Type to filter, enter open, esc quit" \
-              --prompt="Kitty sessions (saved/ssh) > " \
+              --header="Type to filter, enter open, ctrl-r open from the starting point, esc quit" \
+              --prompt="Kitty sessions > " \
               --no-multi \
               --with-nth=2.. \
-              --expect=enter,esc \
+              --expect=enter,esc,ctrl-r \
               --bind 'enter:accept' \
               --bind 'esc:abort'
         )"
@@ -138,7 +174,17 @@ _: {
 
         case "$selected" in
           ssh:*) focus_or_launch_ssh "''${selected#ssh:}" ;;
-          sess:*) kitty @ action goto_session "''${selected#sess:}" ;;
+          sess:*)
+            if [[ "$key" == "ctrl-r" ]]; then
+              reset_project "''${selected#sess:}"
+            else
+              open_project "''${selected#sess:}"
+            fi
+            ;;
+          agent:*)
+            selected="''${selected#agent:}"
+            open_agent "''${selected%%:*}" "''${selected#*:}"
+            ;;
         esac
       '';
     };

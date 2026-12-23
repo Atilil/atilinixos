@@ -13,7 +13,7 @@ layout splits
 enabled_layouts splits,stack
 cd /home/yoann/Projets/retranscription
 
-launch kitten run-shell direnv exec . claude --continue
+launch kitten run-shell agent-session claude
 
 # Git tab
 new_tab [Lazygit]

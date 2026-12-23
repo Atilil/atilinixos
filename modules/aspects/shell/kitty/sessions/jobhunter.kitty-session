@@ -6,7 +6,7 @@ cd /home/yoann/Documents/jobhunter
 launch --var=IS_NVIM=1 kitten run-shell direnv exec . nvim
 focus
 
-launch --location=vsplit --bias=50 kitten run-shell direnv exec . claude --continue
+launch --location=vsplit --bias=50 kitten run-shell agent-session claude
 
 # File manager tab (not focused)
 new_tab [Yazi]

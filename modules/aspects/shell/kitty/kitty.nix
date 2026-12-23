@@ -26,9 +26,9 @@
           "f9" = "goto_session -1";
           # New tab, same cwd, joins the active session if any
           "ctrl+shift+t" = "new_tab_with_cwd";
-          "f4" = "launch --location=split";
-          "f5" = "launch --location=hsplit";
-          "f6" = "launch --location=vsplit";
+          "f4" = "launch --add-to-session=. --location=split";
+          "f5" = "launch --add-to-session=. --location=hsplit";
+          "f6" = "launch --add-to-session=. --location=vsplit";
         };
 
         settings = {
@@ -84,6 +84,9 @@
           allow_remote_control = "yes";
           listen_on = "unix:@mykitty";
           allow_cloning = "ask";
+
+          # Saves the open sessions for kitty-session-picker
+          watcher = "autosave.py";
         };
 
         extraConfig = ''
@@ -143,6 +146,11 @@
         resize = {
           source = ./scripts/relative_resize.py;
           target = "kitty/relative_resize.py";
+        };
+
+        autosave = {
+          source = ./scripts/autosave.py;
+          target = "kitty/autosave.py";
         };
 
         tabBar = {
