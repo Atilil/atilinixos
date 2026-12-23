@@ -9,13 +9,52 @@ _: {
     ...
   }: let
     link = path: config.lib.file.mkOutOfStoreSymlink "${flakePath}/modules/users/yoann/${path}";
+    opengrep = pkgs.linkFarm "opengrep" {
+      "bin/opengrep" = pkgs.fetchurl {
+        url = "https://github.com/opengrep/opengrep/releases/download/v2.2.0/opengrep_linux_x86";
+        hash = "sha256-upHN1aXN9QMIXJxr3tpaJGgn4i743NioUyq1EkuPZfo=";
+        executable = true;
+      };
+    };
   in {
     ai.piMcpCommands.forgejo = config.ai.authenticatedMcpServers.forgejo;
 
     programs.pi-coding-agent = {
-      # pi installs npm packages itself and needs npm on its PATH;
-      # pi-lens finds its language servers there instead of downloading them
-      extraPackages = with pkgs; [nodejs nixd pyright marksman];
+      # Home Manager appends these to PATH so project devShells take precedence.
+      extraPackages = with pkgs; [
+        nodejs
+
+        nixd
+        alejandra
+        deadnix
+        statix
+
+        pyright
+        (python3Packages.toPythonApplication python3Packages.jedi-language-server)
+        ruff
+
+        bash-language-server
+        shellcheck
+        shfmt
+        yaml-language-server
+        yamllint
+        hadolint
+        taplo
+
+        marksman
+        markdownlint-cli2
+        typescript
+        typescript-language-server
+        vscode-langservers-extracted
+        biome
+        htmlhint
+        oxlint
+        prettier
+
+        clang-tools
+        gitleaks
+        opengrep
+      ];
       # Only the declared keys are merged: pi keeps writing the rest of settings.json
       mutableSettings = true;
       settings.packages = [
@@ -30,9 +69,14 @@ _: {
       ];
     };
 
-    # pi-background-tasks: shell jobs only, without delegated agents, Fusion,
-    # attestation or its Anthropic attribution rewriting
-    home.sessionVariables.PI_BG_FEATURES = "process";
+    home.sessionVariables = {
+      PI_LENS_DISABLE_LSP_INSTALL = "1";
+      PI_LENS_DISABLE_TOOL_INSTALL = "1";
+
+      # pi-background-tasks: shell jobs only, without delegated agents, Fusion,
+      # attestation or its Anthropic attribution rewriting
+      PI_BG_FEATURES = "process";
+    };
 
     home.file = {
       ".pi/agent/AGENTS.md".source = link "agent-layer/AGENTS.md";
