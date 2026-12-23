@@ -165,7 +165,6 @@
   "autoContinueAtUsageLimit": false,
   "remoteControlAtStartup": true,
   "agentPushNotifEnabled": false,
-  "voiceEnabled": true,
   "autoMode": {
     "environment": [
       "### Org-wide",
@@ -174,5 +173,7 @@
       "**Primary use of Claude Code**: general assistant use; this project (jobhunter) appears to be an empty/new repo with no tracked files",
       "**Trusted repo**: this repo (/home/yoann/Documents/jobhunter) — no remotes configured at session start, so no remote scope to extend trust to"
     ]
-  }
+  },
+  "voiceEnabled": true,
+  "model": "opus"
 }
