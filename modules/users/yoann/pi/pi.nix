@@ -22,7 +22,7 @@ _: {
         "npm:pi-web-access@0.49.0"
         "npm:@tintinweb/pi-subagents@0.27.0"
         "npm:pi-lens@4.7.0"
-        "npm:pi-background-tasks@2.6.10"
+        "npm:pi-background-tasks@2.8.0"
         "npm:pi-context-view@0.10.0"
         "npm:pi-diff-review@0.1.31"
         # Routes Claude models through the claude CLI so they draw on the subscription quota
