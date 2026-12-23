@@ -1,6 +1,7 @@
 # pi has no per-tool approval of its own: extensions/ adds confirmations
 # for publications, heavy Nix operations, secrets and MCP calls.
 # ticket-tracker.ts shows which ticket each parallel pi session works on.
+# quota-footer.ts draws the context and the provider quotas in the footer.
 _: {
   den.aspects.yoann.homeManager = {
     config,
