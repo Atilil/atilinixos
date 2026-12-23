@@ -2,8 +2,8 @@
 #   - a non-interactive "pill" before the first tab showing the current session name
 #   - each tab titled with the foreground process of its top-left window
 #     (falls back to the active window), rendered with the stock powerline style
-#   - the ticket and state of the pi agent in the tab, on an orange background
-#     when it waits for the user
+#   - the ticket and state of each pi agent in the tab, on an orange background
+#     when one waits for the user
 import json
 import os
 import tempfile
@@ -59,7 +59,8 @@ AGENT_REGISTRY = (
 )
 AGENT_REFRESH_SECONDS = 1.0
 
-# Glyph and color per state, most urgent first: a tab shows only one agent
+# Glyph and color per state, most urgent first: the least urgent agents are
+# hidden when a tab has more than MAX_AGENTS
 AGENT_STATES = {
     "blocked": ("?", 0xFF0000),
     "question": ("?", 0xFF8700),
@@ -69,6 +70,7 @@ AGENT_STATES = {
     "done": ("\u25cf", 0x00D700),
     "idle": ("\u25cb", 0x808080),
 }
+MAX_AGENTS = 3
 ATTENTION_STATES = {"blocked", "question", "error"}
 ATTENTION_BG = 0xFF8700
 ATTENTION_FG = 0x000000
@@ -167,34 +169,45 @@ def _start_refresh() -> None:
     boss.agent_refresh_timer = add_timer(_refresh_agents, AGENT_REFRESH_SECONDS, True)
 
 
-def _tab_agent(tab_id: int) -> dict[str, Any] | None:
-    """Status of the most urgent pi agent among the windows of the tab."""
+def _tab_agents(tab_id: int) -> list[dict[str, Any]]:
+    """Status of the pi agents of the tab, in the order of its windows."""
     tab = get_boss().tab_for_id(tab_id)
     if tab is None:
-        return None
-    names = {name for w in tab if (name := w.user_vars.get("AGENT_SESSION"))}
-    agents = [
-        a
+        return []
+    by_name = {
+        a["agent"]: a
         for a in _agents.values()
-        if a.get("agent") in names and a.get("state") in AGENT_STATES
-    ]
-    urgency = list(AGENT_STATES)
-    return min(agents, key=lambda a: urgency.index(a["state"]), default=None)
+        if a.get("agent") and a.get("state") in AGENT_STATES
+    }
+    names = [w.user_vars.get("AGENT_SESSION") for w in tab]
+    return [by_name[name] for name in names if name in by_name]
 
 
-def _highlight(tab: TabBarData, agent: dict[str, Any] | None) -> TabBarData:
+def _highlight(tab: TabBarData, agents: list[dict[str, Any]]) -> TabBarData:
     # The active tab keeps its colors, otherwise nothing would tell it apart
-    if tab.is_active or agent is None or agent["state"] not in ATTENTION_STATES:
+    if tab.is_active or not any(a["state"] in ATTENTION_STATES for a in agents):
         return tab
     return tab._replace(inactive_bg=ATTENTION_BG, inactive_fg=ATTENTION_FG)
 
 
-def _agent_label(draw_data: DrawData, tab: TabBarData, agent: dict[str, Any]) -> str:
-    glyph, color = AGENT_STATES[agent["state"]]
-    ticket = f" #{agent['ticket']}" if agent.get("ticket") else ""
-    if tab.inactive_bg == ATTENTION_BG and not tab.is_active:
-        return f"{ticket} {glyph}"
-    return f"{ticket} {_sgr(color)}{glyph}{_sgr(draw_data.tab_fg(tab))}"
+def _agents_label(
+    draw_data: DrawData, tab: TabBarData, agents: list[dict[str, Any]]
+) -> str:
+    urgency = list(AGENT_STATES)
+    by_urgency = sorted(
+        range(len(agents)), key=lambda i: urgency.index(agents[i]["state"])
+    )
+    label = ""
+    for i in sorted(by_urgency[:MAX_AGENTS]):
+        glyph, color = AGENT_STATES[agents[i]["state"]]
+        if ticket := agents[i].get("ticket"):
+            label += f" #{ticket}"
+        # The state colors are unreadable on the orange background
+        if tab.is_active or tab.inactive_bg != ATTENTION_BG:
+            glyph = f"{_sgr(color)}{glyph}{_sgr(draw_data.tab_fg(tab))}"
+        label += f" {glyph}"
+    hidden = len(agents) - MAX_AGENTS
+    return f"{label} +{hidden}" if hidden > 0 else label
 
 
 def _sgr(color: int) -> str:
@@ -230,15 +243,14 @@ def draw_tab(
     extra_data: ExtraData,
 ) -> int:
     if tab.tab_id >= 0:
-        agent = _tab_agent(tab.tab_id)
-        tab = _highlight(tab, agent)
+        agents = _tab_agents(tab.tab_id)
+        tab = _highlight(tab, agents)
         screen.cursor.bg = as_rgb(draw_data.tab_bg(tab))
         screen.cursor.fg = as_rgb(draw_data.tab_fg(tab))
 
         name = _process_name(tab.tab_id)
         title = f"{ICONS.get(name, DEFAULT_ICON)} {name}" if name else tab.title
-        if agent:
-            title += _agent_label(draw_data, tab, agent)
+        title += _agents_label(draw_data, tab, agents)
         tab = tab._replace(title=title)
 
     if index == 1 and screen.cursor.x == 0:
@@ -248,7 +260,7 @@ def draw_tab(
 
     # The separator is drawn in the background color of the next tab
     if (following := extra_data.next_tab) and following.tab_id >= 0:
-        extra_data.next_tab = _highlight(following, _tab_agent(following.tab_id))
+        extra_data.next_tab = _highlight(following, _tab_agents(following.tab_id))
 
     return draw_tab_with_powerline(
         draw_data, screen, tab, before, max_tab_length, index, is_last, extra_data
