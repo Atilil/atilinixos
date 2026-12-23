@@ -5,6 +5,7 @@ _: {
   den.aspects.yoann.homeManager = {
     config,
     flakePath,
+    lib,
     pkgs,
     ...
   }: let
@@ -69,24 +70,38 @@ _: {
       ];
     };
 
-    home.sessionVariables = {
-      PI_LENS_DISABLE_LSP_INSTALL = "1";
-      PI_LENS_DISABLE_TOOL_INSTALL = "1";
+    home = {
+      activation.piSubagentsSettings = lib.hm.dag.entryAfter ["linkGeneration"] (
+        lib.hm.generators.mkImpureConfigMerger {
+          inherit pkgs;
+          format = "json";
+          empty = "{}";
+          mode = "600";
+          path = "${config.programs.pi-coding-agent.configDir}/subagents.json";
+          staticSettings = ./subagents.json;
+          jqOperation = "$dynamic * $static";
+        }
+      );
 
-      # pi-background-tasks: shell jobs only, without delegated agents, Fusion,
-      # attestation or its Anthropic attribution rewriting
-      PI_BG_FEATURES = "process";
-    };
+      sessionVariables = {
+        PI_LENS_DISABLE_LSP_INSTALL = "1";
+        PI_LENS_DISABLE_TOOL_INSTALL = "1";
 
-    home.file = {
-      ".pi/agent/AGENTS.md".source = link "agent-layer/AGENTS.md";
-      ".pi/agent/extensions".source = link "pi/extensions";
-      ".pi/agent/web-search.json".source = link "pi/web-search.json";
-      # pi-lens skips the job files pi-background-tasks writes into each project,
-      # and drops typos: an English-only spell checker on mostly French prose
-      ".pi-lens/config.json".source = link "pi/pi-lens.json";
-      # Whole directory: the pi HM module writes nothing into it, unlike ~/.claude/skills
-      ".pi/agent/skills".source = link "agent-layer/skills";
+        # pi-background-tasks: shell jobs only, without delegated agents, Fusion,
+        # attestation or its Anthropic attribution rewriting
+        PI_BG_FEATURES = "process";
+      };
+
+      file = {
+        ".pi/agent/AGENTS.md".source = link "agent-layer/AGENTS.md";
+        ".pi/agent/extensions".source = link "pi/extensions";
+        ".pi/agent/web-search.json".source = link "pi/web-search.json";
+        # pi-lens skips the job files pi-background-tasks writes into each project,
+        # and drops typos: an English-only spell checker on mostly French prose
+        ".pi-lens/config.json".source = link "pi/pi-lens.json";
+        # Whole directory: the pi HM module writes nothing into it, unlike ~/.claude/skills
+        ".pi/agent/skills".source = link "agent-layer/skills";
+      };
     };
   };
 }

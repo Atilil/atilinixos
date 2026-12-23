@@ -1,0 +1,15 @@
+{
+  "maxConcurrent": 4,
+  "maxConcurrentForeground": 4,
+  "maxConcurrentNested": 2,
+  "maxSubagentDepth": 2,
+  "defaultMaxTurns": 0,
+  "scopeModels": true,
+  "cacheRetention": "inherit",
+  "reportUsage": true,
+  "showCost": true,
+  "showModel": true,
+  "rememberAgents": true,
+  "outputTranscript": false,
+  "fallbackSubagent": "none"
+}
