@@ -22,7 +22,6 @@
           "f1" = "new_window_with_cwd";
           "f12" = "close_session";
           "f9" = "goto_session -1";
-          "f11" = "save_as_session --use-foreground-process --base-dir ~/.config/kitty/sessions";
           # New tab, same cwd, joins the active session if any
           "ctrl+shift+t" = "new_tab_with_cwd";
           "f4" = "launch --location=split";
@@ -116,7 +115,7 @@
       };
 
       xdg.configFile = {
-        # Out-of-store so kitty can write session files (save_as_session)
+        # Out-of-store to edit sessions without a rebuild
         sessions = {
           source =
             config.lib.file.mkOutOfStoreSymlink

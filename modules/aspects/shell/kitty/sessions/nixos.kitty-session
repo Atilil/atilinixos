@@ -3,10 +3,9 @@ layout splits
 enabled_layouts splits,stack
 cd /home/yoann/Projets/nixos
 
-launch --var=IS_NVIM=1 --title=nixos-nvim kitten run-shell direnv exec . nvim
-focus_matching_window title:nixos-nvim
+launch --var=IS_NVIM=1 kitten run-shell direnv exec . nvim
+focus
 launch --location=hsplit --bias=20
-focus_matching_window title:nixos-nvim
 
 # Claude tab
 new_tab [Claude]
@@ -14,10 +13,10 @@ layout splits
 enabled_layouts splits,stack
 cd /home/yoann/Projets/nixos
 
-launch --title=nixos-claude kitten run-shell direnv exec . claude --continue
+launch kitten run-shell direnv exec . claude --continue
 
 # Git tab
 new_tab [Lazygit]
 cd /home/yoann/Projets/nixos
 
-launch --title=nixos-lazygit kitten run-shell direnv exec . lazygit
+launch kitten run-shell direnv exec . lazygit
