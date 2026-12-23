@@ -20,7 +20,15 @@ type Source = "implement" | "worktree" | "forgejo"
 // `source` tells where the ticket comes from; the branch always follows the last worktree touched.
 type Work = { ticket?: number; branch?: string; source: Source }
 type State = "idle" | "working" | "waiting" | "done" | "question" | "blocked" | "error"
-type Published = Partial<Work> & { pid: number; repo: string; session?: string; state: State; updated: number }
+// `agent` is the name agent-session gives the Kitty window, so tab_bar.py can match both.
+type Published = Partial<Work> & {
+  pid: number
+  agent?: string
+  repo: string
+  session?: string
+  state: State
+  updated: number
+}
 type Worktree = { path: string; branch: string }
 
 // Lower rank wins. A session handles one ticket, which /implement names
@@ -41,6 +49,25 @@ const BULLET: Record<State, string> = {
   question: paint(208, "?"),
   blocked: paint(196, "●"),
   error: paint(196, "✕"),
+}
+
+// States in which the agent stays stuck until the user acts.
+const ATTENTION: Partial<Record<State, string>> = {
+  question: "pose une question",
+  blocked: "attend une réponse",
+  error: "s'est arrêté sur une erreur",
+}
+
+// Kitty forwards OSC 99 to the desktop notifications. It stays silent when the
+// window has the focus, and a click on the notification brings the window up.
+const osc99 = (metadata: string, payload = "") => {
+  if (!process.stdout.isTTY) return
+  process.stdout.write(`\x1b]99;i=pi-${process.pid}:${metadata};${Buffer.from(payload).toString("base64")}\x1b\\`)
+}
+const closeNotification = () => osc99("p=close")
+const notify = (title: string, body: string) => {
+  osc99("d=0:e=1:o=unfocused:p=title", title)
+  osc99("d=1:e=1:o=unfocused:p=body", body)
 }
 
 const ticketInBranch = (branch: string) => {
@@ -77,6 +104,7 @@ export default function (pi: ExtensionAPI) {
   let state: State = "idle"
   let running = false
   let outcome: State = "done"
+  let lastLine = ""
   let repo = ""
   let worktrees: Worktree[] = []
   let showBoard = true
@@ -157,6 +185,7 @@ export default function (pi: ExtensionAPI) {
     const entry: Published = {
       ...work,
       pid: process.pid,
+      agent: process.env.SHPOOL_SESSION_NAME,
       repo,
       session: pi.getSessionName(),
       state,
@@ -251,6 +280,7 @@ export default function (pi: ExtensionAPI) {
 
   pi.on("session_shutdown", async () => {
     if (!ui) return
+    if (ATTENTION[state]) closeNotification()
     ui = undefined
     watcher?.close()
     watcher = undefined
@@ -259,9 +289,14 @@ export default function (pi: ExtensionAPI) {
 
   pi.on("session_info_changed", async () => publish())
 
-  const setState = (next: State) => {
+  const setState = (next: State, detail = "") => {
+    const previous = state
     state = next
     publish()
+    if (!ui || next === previous) return
+    const reason = ATTENTION[next]
+    if (reason) notify(`${repo}${work?.ticket ? ` #${work.ticket}` : ""} · pi ${reason}`, detail.slice(0, 200))
+    else if (ATTENTION[previous]) closeNotification()
   }
 
   // Counts the background tasks whose completion will wake this session up;
@@ -322,16 +357,17 @@ export default function (pi: ExtensionAPI) {
     const last = event.messages.findLast(m => m.role === "assistant")
     if (last?.role !== "assistant") return
     const text = last.content.flatMap(part => (part.type === "text" ? [part.text] : [])).join("").trim()
+    lastLine = text.split("\n").at(-1) ?? ""
     outcome = last.stopReason === "error" ? "error" : text.endsWith("?") ? "question" : "done"
   })
 
   pi.on("agent_settled", async event => {
     running = false
     if (!event.aborted && outcome === "done") await settle()
-    else setState(event.aborted ? "idle" : outcome)
+    else setState(event.aborted ? "idle" : outcome, lastLine)
   })
 
-  pi.on("ui_prompt_start", async () => setState("blocked"))
+  pi.on("ui_prompt_start", async event => setState("blocked", event.title))
 
   pi.on("ui_prompt_end", async () => setState(running ? "working" : "idle"))
 

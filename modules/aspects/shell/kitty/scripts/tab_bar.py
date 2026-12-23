@@ -2,10 +2,16 @@
 #   - a non-interactive "pill" before the first tab showing the current session name
 #   - each tab titled with the foreground process of its top-left window
 #     (falls back to the active window), rendered with the stock powerline style
+#   - the ticket and state of the pi agent in the tab, on an orange background
+#     when it waits for the user
+import json
 import os
+import tempfile
+from pathlib import Path
+from typing import Any
 
 from kitty.boss import get_boss
-from kitty.fast_data_types import Screen, get_options
+from kitty.fast_data_types import Screen, add_timer, get_options, remove_timer
 from kitty.tab_bar import (
     DrawData,
     ExtraData,
@@ -45,6 +51,30 @@ ICONS = {
     "man": "\uf02d",  # nf-fa-book
 }
 DEFAULT_ICON = "\uf013"  # nf-fa-cog
+
+# One JSON file per pi process, written by users/yoann/pi/extensions/ticket-tracker.ts
+AGENT_REGISTRY = (
+    Path(os.environ.get("XDG_RUNTIME_DIR", tempfile.gettempdir()))
+    / "pi-ticket-sessions"
+)
+AGENT_REFRESH_SECONDS = 1.0
+
+# Glyph and color per state, most urgent first: a tab shows only one agent
+AGENT_STATES = {
+    "blocked": ("?", 0xFF0000),
+    "question": ("?", 0xFF8700),
+    "error": ("\u2715", 0xFF0000),
+    "working": ("\u25cf", 0xFFD700),
+    "waiting": ("\u25f7", 0x5FAFFF),
+    "done": ("\u25cf", 0x00D700),
+    "idle": ("\u25cb", 0x808080),
+}
+ATTENTION_STATES = {"blocked", "question", "error"}
+ATTENTION_BG = 0xFF8700
+ATTENTION_FG = 0x000000
+
+# Registry file name -> its content
+_agents: dict[str, dict[str, Any]] = {}
 
 
 def _clean_exe(exe: str) -> str:
@@ -102,6 +132,75 @@ def _process_name(tab_id: int) -> str | None:
     return _clean_exe(exe)
 
 
+def _read_agents() -> dict[str, dict[str, Any]]:
+    agents = {}
+    for path in AGENT_REGISTRY.glob("*.json"):
+        # A killed pi leaves its file behind
+        if not os.path.exists(f"/proc/{path.stem}"):
+            continue
+        try:
+            agents[path.name] = json.loads(path.read_text())
+        except OSError:
+            continue
+        except ValueError:
+            # Caught while pi rewrites it: keep the last known state
+            if path.name in _agents:
+                agents[path.name] = _agents[path.name]
+    return agents
+
+
+def _refresh_agents(_timer_id: int | None = None) -> None:
+    global _agents
+    agents = _read_agents()
+    if agents != _agents:
+        _agents = agents
+        for tab_manager in get_boss().all_tab_managers:
+            tab_manager.mark_tab_bar_dirty()
+
+
+def _start_refresh() -> None:
+    # Kitty runs this file again on a config reload: the timer of the previous
+    # run is kept on the boss so that it can be replaced.
+    boss = get_boss()
+    if (previous := getattr(boss, "agent_refresh_timer", None)) is not None:
+        remove_timer(previous)
+    boss.agent_refresh_timer = add_timer(_refresh_agents, AGENT_REFRESH_SECONDS, True)
+
+
+def _tab_agent(tab_id: int) -> dict[str, Any] | None:
+    """Status of the most urgent pi agent among the windows of the tab."""
+    tab = get_boss().tab_for_id(tab_id)
+    if tab is None:
+        return None
+    names = {name for w in tab if (name := w.user_vars.get("AGENT_SESSION"))}
+    agents = [
+        a
+        for a in _agents.values()
+        if a.get("agent") in names and a.get("state") in AGENT_STATES
+    ]
+    urgency = list(AGENT_STATES)
+    return min(agents, key=lambda a: urgency.index(a["state"]), default=None)
+
+
+def _highlight(tab: TabBarData, agent: dict[str, Any] | None) -> TabBarData:
+    # The active tab keeps its colors, otherwise nothing would tell it apart
+    if tab.is_active or agent is None or agent["state"] not in ATTENTION_STATES:
+        return tab
+    return tab._replace(inactive_bg=ATTENTION_BG, inactive_fg=ATTENTION_FG)
+
+
+def _agent_label(draw_data: DrawData, tab: TabBarData, agent: dict[str, Any]) -> str:
+    glyph, color = AGENT_STATES[agent["state"]]
+    ticket = f" #{agent['ticket']}" if agent.get("ticket") else ""
+    if tab.inactive_bg == ATTENTION_BG and not tab.is_active:
+        return f"{ticket} {glyph}"
+    return f"{ticket} {_sgr(color)}{glyph}{_sgr(draw_data.tab_fg(tab))}"
+
+
+def _sgr(color: int) -> str:
+    return f"\x1b[38;2;{color >> 16 & 255};{color >> 8 & 255};{color & 255}m"
+
+
 def _draw_session_pill(draw_data: DrawData, screen: Screen, name: str) -> None:
     saved_fg, saved_bg = screen.cursor.fg, screen.cursor.bg
     pill_bg = as_rgb(get_options().color_table[SESSION_COLOR_INDEX])
@@ -130,16 +229,31 @@ def draw_tab(
     is_last: bool,
     extra_data: ExtraData,
 ) -> int:
+    if tab.tab_id >= 0:
+        agent = _tab_agent(tab.tab_id)
+        tab = _highlight(tab, agent)
+        screen.cursor.bg = as_rgb(draw_data.tab_bg(tab))
+        screen.cursor.fg = as_rgb(draw_data.tab_fg(tab))
+
+        name = _process_name(tab.tab_id)
+        title = f"{ICONS.get(name, DEFAULT_ICON)} {name}" if name else tab.title
+        if agent:
+            title += _agent_label(draw_data, tab, agent)
+        tab = tab._replace(title=title)
+
     if index == 1 and screen.cursor.x == 0:
         session = tab.session_name or tab.active_session_name
         if session:
             _draw_session_pill(draw_data, screen, session)
 
-    if tab.tab_id >= 0:
-        name = _process_name(tab.tab_id)
-        if name:
-            tab = tab._replace(title=f"{ICONS.get(name, DEFAULT_ICON)} {name}")
+    # The separator is drawn in the background color of the next tab
+    if (following := extra_data.next_tab) and following.tab_id >= 0:
+        extra_data.next_tab = _highlight(following, _tab_agent(following.tab_id))
 
     return draw_tab_with_powerline(
         draw_data, screen, tab, before, max_tab_length, index, is_last, extra_data
     )
+
+
+_agents = _read_agents()
+_start_refresh()
