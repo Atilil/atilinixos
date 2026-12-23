@@ -35,6 +35,7 @@ ICONS = {
     "yazi": "\uf07c",  # nf-fa-folder_open
     "git": "\ue702",
     "claude": "\U000f06a9",  # nf-md-robot
+    "pi": "\U000f03ff",  # nf-md-pi
     "htop": "\uf0e4",  # nf-fa-tachometer
     "btop": "\uf0e4",
     "ssh": "\uf233",  # nf-fa-server
@@ -62,6 +63,8 @@ def _launched_exe(cmdline: list[str]) -> str | None:
             args = [a for a in args[2:] if not a.startswith("-")]
         elif name == "direnv" and args[1:2] == ["exec"]:
             args = args[3:]
+        elif name == "agent-session":
+            args = args[1:]
         else:
             return args[0]
     return None
