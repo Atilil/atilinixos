@@ -239,6 +239,8 @@ export default function (pi: ExtensionAPI) {
   })
 
   pi.on("session_shutdown", async () => {
+    if (!ui) return
+    ui = undefined
     watcher?.close()
     watcher = undefined
     rmSync(OWN_FILE, { force: true })
