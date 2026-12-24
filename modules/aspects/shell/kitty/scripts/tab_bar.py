@@ -76,7 +76,7 @@ ATTENTION_BG = 0xFF8700
 ATTENTION_FG = 0x000000
 
 # Registry file name -> its content
-_agents: dict[str, dict[str, Any]] = {}
+Agents = dict[str, dict[str, Any]]
 
 
 def _clean_exe(exe: str) -> str:
@@ -134,7 +134,14 @@ def _process_name(tab_id: int) -> str | None:
     return _clean_exe(exe)
 
 
-def _read_agents() -> dict[str, dict[str, Any]]:
+def _known_agents() -> Agents:
+    # After a config reload, kitty still draws with the previous run of this file
+    # while the new run owns the timer. The boss is what both runs share.
+    return getattr(get_boss(), "pi_agents", {})
+
+
+def _read_agents() -> Agents:
+    known = _known_agents()
     agents = {}
     for path in AGENT_REGISTRY.glob("*.json"):
         # A killed pi leaves its file behind
@@ -146,24 +153,24 @@ def _read_agents() -> dict[str, dict[str, Any]]:
             continue
         except ValueError:
             # Caught while pi rewrites it: keep the last known state
-            if path.name in _agents:
-                agents[path.name] = _agents[path.name]
+            if path.name in known:
+                agents[path.name] = known[path.name]
     return agents
 
 
 def _refresh_agents(_timer_id: int | None = None) -> None:
-    global _agents
+    boss = get_boss()
     agents = _read_agents()
-    if agents != _agents:
-        _agents = agents
-        for tab_manager in get_boss().all_tab_managers:
+    if agents != _known_agents():
+        boss.pi_agents = agents
+        for tab_manager in boss.all_tab_managers:
             tab_manager.mark_tab_bar_dirty()
 
 
 def _start_refresh() -> None:
-    # Kitty runs this file again on a config reload: the timer of the previous
-    # run is kept on the boss so that it can be replaced.
     boss = get_boss()
+    boss.pi_agents = _read_agents()
+    # Kitty runs this file again on a config reload: replace the previous timer
     if (previous := getattr(boss, "agent_refresh_timer", None)) is not None:
         remove_timer(previous)
     boss.agent_refresh_timer = add_timer(_refresh_agents, AGENT_REFRESH_SECONDS, True)
@@ -176,7 +183,7 @@ def _tab_agents(tab_id: int) -> list[dict[str, Any]]:
         return []
     by_name = {
         a["agent"]: a
-        for a in _agents.values()
+        for a in _known_agents().values()
         if a.get("agent") and a.get("state") in AGENT_STATES
     }
     names = [w.user_vars.get("AGENT_SESSION") for w in tab]
@@ -267,5 +274,4 @@ def draw_tab(
     )
 
 
-_agents = _read_agents()
 _start_refresh()
