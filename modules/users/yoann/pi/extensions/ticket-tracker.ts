@@ -36,8 +36,10 @@ type Worktree = { path: string; branch: string }
 const RANK: Record<Source, number> = { implement: 0, worktree: 1, forgejo: 2 }
 
 // The prompt arrives raw, but the session history stores the skill expanded.
-const IMPLEMENT = /^\/(?:skill:)?implement(?:-spec)?\s+#?(\d+)\b/
-const IMPLEMENT_EXPANDED = /^<skill name="implement(?:-spec)?"[^>]*>[\s\S]*?<\/skill>\s*#?(\d+)\b/
+const IMPLEMENT = /^(?:\/(?:skill:)?implement(?:-spec)?(?=\s)|<skill name="implement(?:-spec)?"[^>]*>[\s\S]*?<\/skill>)\s*([\s\S]*)$/
+// A bare number only counts right after the command; inside a sentence, the
+// ticket needs a # or an issue URL. The first one named is the ticket to handle.
+const TICKET_ARGUMENT = /^(\d+)\b|(?:#|\/issues\/)(\d+)\b/
 
 // Fixed 256-color codes rather than theme tokens, because themes have no orange.
 const paint = (color: number, text: string) => `\x1b[38;5;${color}m${text}\x1b[39m`
@@ -85,9 +87,8 @@ const merge = (current: Work | undefined, next: Work): Work => {
 }
 
 const implementTicket = (text: string) => {
-  const trimmed = text.trim()
-  const match = trimmed.match(IMPLEMENT) ?? trimmed.match(IMPLEMENT_EXPANDED)
-  return match ? Number(match[1]) : undefined
+  const match = text.trim().match(IMPLEMENT)?.[1].match(TICKET_ARGUMENT)
+  return match ? Number(match[1] ?? match[2]) : undefined
 }
 
 const isAlive = (pid: number) => {
