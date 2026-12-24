@@ -76,7 +76,9 @@
           tab_powerline_style = "round";
           # Title is computed in tab_bar.py (icon + foreground process)
           tab_title_template = "{title}";
-          tab_bar_filter = "session:~";
+          # Not `session:~`: it also matches the last session opened with goto_session,
+          # which a click on a notification leaves unchanged.
+          tab_bar_filter = "session:.";
 
           dynamic_background_opacity = true;
           background_opacity = "1.0";
