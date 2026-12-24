@@ -99,6 +99,7 @@
           include themes/noctalia.conf
 
           watcher close_pane.py
+          watcher active_session_fix.py
 
           # Better underline, default was very thin on my screen
           modify_font underline_position 3
@@ -163,6 +164,11 @@
         closePane = {
           source = ./scripts/close_pane.py;
           target = "kitty/close_pane.py";
+        };
+
+        activeSessionFix = {
+          source = ./scripts/active_session_fix.py;
+          target = "kitty/active_session_fix.py";
         };
 
         tabBar = {
