@@ -70,6 +70,9 @@ _: {
         "npm:pi-background-tasks@2.8.0"
         "npm:pi-context-view@0.10.0"
         "npm:pi-diff-review@0.1.31"
+        # Its companion browser extension is loaded unpacked in Helium from the npm
+        # install: reload it there after each version bump
+        "npm:pi-chrome@0.15.58"
         # Routes Claude models through the claude CLI so they draw on the subscription quota
         "git:github.com/earendil-works/pi-claude-code@53f46bb5f05ac97c01f077b5bc7b6bb765ce415f"
       ];
