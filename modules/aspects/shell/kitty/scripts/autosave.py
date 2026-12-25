@@ -1,5 +1,6 @@
 # Global watcher that saves the open project sessions, so that kitty-session-picker
-# can bring back their tabs, splits and agents after kitty closes.
+# can bring back their tabs, splits and agents after kitty closes. Closing the last
+# window of a session by hand deletes its save: it opens from its starting point again.
 import json
 import os
 import re
@@ -7,9 +8,14 @@ import shlex
 import time
 from pathlib import Path
 
+from kitty.boss import Boss
 from kitty.config import atomic_save
 from kitty.constants import config_dir, unserialize_launch_flag
-from kitty.fast_data_types import add_timer
+from kitty.fast_data_types import (
+    NO_CLOSE_REQUESTED,
+    add_timer,
+    current_application_quit_request,
+)
 from kitty.launch import parse_launch_args
 from kitty.session import default_save_as_session_opts, session_launch_line
 from kitty.utils import log_error, shlex_split
@@ -35,6 +41,20 @@ OWNER_LINE = f"# saved by {os.getpid()}-{time.time_ns()}"
 
 _state = {"scheduled": False, "not_before": 0.0, "quitting": False}
 _last_saved: dict[str, str] = {}
+# Whether the last window that closed in each session was closed by hand
+_closed_by_hand: dict[str, bool] = {}
+_closed_as_a_whole: set[str] = set()
+
+_close_windows_no_confirm = Boss.close_windows_no_confirm
+
+
+def _close_session_windows(boss, windows):
+    # Only close_session calls this method, and on_close cannot tell it from the rest
+    _closed_as_a_whole.update(w.effective_session_name for w in windows)
+    _close_windows_no_confirm(boss, windows)
+
+
+Boss.close_windows_no_confirm = _close_session_windows
 
 
 def _schedule(boss, delay=SAVE_DELAY):
@@ -71,8 +91,18 @@ def _save_all(boss):
     if _state["quitting"]:
         return
     projects = _project_windows(boss)
+    # A logout can kill the programs before kitty, as if they had quit by themselves
+    is_ending = (
+        boss.desktop_session_ending
+        or current_application_quit_request() != NO_CLOSE_REQUESTED
+    )
     for name in _last_saved.keys() - projects.keys():
+        by_hand = _closed_by_hand.get(name) and name not in _closed_as_a_whole
+        if by_hand and not is_ending:
+            _delete(name)
         del _last_saved[name]
+    _closed_as_a_whole.intersection_update(projects)
+    _closed_by_hand.clear()
     for name, windows in projects.items():
         try:
             _save(boss, name, frozenset(windows))
@@ -80,14 +110,26 @@ def _save_all(boss):
             log_error(f"Failed to save the session {name}: {err!r}")
 
 
+def _is_owned(path):
+    with path.open() as f:
+        return f.readline().rstrip("\n") == OWNER_LINE
+
+
+def _delete(name):
+    path = SAVED / f"{name}.kitty-session"
+    try:
+        if _is_owned(path):
+            path.unlink()
+    except OSError as err:
+        log_error(f"Failed to delete the saved session {name}: {err!r}")
+
+
 def _save(boss, name, windows):
     path = SAVED / f"{name}.kitty-session"
     # The last kitty process that opened a session owns its file. Another process
     # that still shows it lost its agents to the new one and must not save that.
-    if name in _last_saved and path.exists():
-        with path.open() as f:
-            if f.readline().rstrip("\n") != OWNER_LINE:
-                return
+    if name in _last_saved and path.exists() and not _is_owned(path):
+        return
 
     opts = default_save_as_session_opts()
     lines = []
@@ -139,7 +181,16 @@ def _command(window, launched):
     return []
 
 
+def _is_closed_by_hand(window, data):
+    # The other reasons are the end of kitty or of an OS window
+    if data["reason"] != "window":
+        return False
+    # agent-session exits with its variable still set when shpool itself stops
+    return data["cause"] == "closed" or AGENT_VAR not in window.user_vars
+
+
 def on_close(boss, window, data):
+    _closed_by_hand[window.effective_session_name] = _is_closed_by_hand(window, data)
     _state["not_before"] = time.monotonic() + CLOSE_DELAY
     _schedule(boss)
 

@@ -143,7 +143,9 @@ Decisions: `docs/adr/`.
   `services.displayManager.sessionPackages`: it drops the other aspects' sessions.
 - **Kitty sessions**: `kitty/sessions/*.kitty-session` are only starting points.
   `kitty/scripts/autosave.py` saves the open state to `~/.local/state/kitty/sessions/`,
-  which F8 opens first; Ctrl+R in F8 opens the starting point again. A bare `pi` or
+  which F8 opens first; Ctrl+R in F8 opens the starting point again. So does
+  closing the last window of a session by hand, which deletes its save, unlike
+  `close_session` (F12, `d` in F7). A bare `pi` or
   `claude` runs in shpool through `agent-session` and survives Kitty. Only the close
   shortcuts of `kitty/scripts/close_pane.py` stop an agent: when in doubt, keep it running.
 - **Claude Code**: leave `programs.claude-code.settings` and `context` unset
