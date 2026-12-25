@@ -5,10 +5,10 @@ cd /home/yoann/Projets/homelab/opentofu
 launch --var=IS_NVIM=1 kitten run-shell direnv exec . nvim
 focus
 
-# Claude tab
-new_tab [Claude]
+# Pi tab
+new_tab [Pi]
 cd /home/yoann/Projets/homelab/opentofu
-launch kitten run-shell agent-session claude
+launch kitten run-shell agent-session pi
 
 # Git tab
 new_tab [Lazygit]

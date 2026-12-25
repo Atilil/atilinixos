@@ -7,13 +7,13 @@ launch --var=IS_NVIM=1 kitten run-shell direnv exec . nvim
 focus
 launch --location=hsplit --bias=20
 
-# Claude tab
-new_tab [Claude]
+# Pi tab
+new_tab [Pi]
 layout splits
 enabled_layouts splits,stack
 cd /home/yoann/Projets/retranscription
 
-launch kitten run-shell agent-session claude
+launch kitten run-shell agent-session pi
 
 # Git tab
 new_tab [Lazygit]
