@@ -97,6 +97,9 @@ _: {
           fi
           if [[ "$mode" == "normal" && "$key" == "d" ]]; then
             kitty @ action close_session "$selected_title" >/dev/null 2>&1 || true
+            # This overlay would keep a tab of the current session open, and
+            # autosave.py would then save the session without its other windows
+            if [[ "$sel" == *$'\t* '* ]]; then exit 0; fi
             continue
           fi
           if [[ "$key" == "enter" ]]; then

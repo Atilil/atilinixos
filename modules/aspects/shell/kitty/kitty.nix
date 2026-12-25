@@ -100,6 +100,7 @@
 
           watcher close_pane.py
           watcher active_session_fix.py
+          watcher previous_session.py
 
           # Better underline, default was very thin on my screen
           modify_font underline_position 3
@@ -169,6 +170,11 @@
         activeSessionFix = {
           source = ./scripts/active_session_fix.py;
           target = "kitty/active_session_fix.py";
+        };
+
+        previousSession = {
+          source = ./scripts/previous_session.py;
+          target = "kitty/previous_session.py";
         };
 
         tabBar = {
