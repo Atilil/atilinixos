@@ -15,8 +15,8 @@ _: {
         echo "forgejo-mcp: BAO_ADDR unset, start the agent in a repo whose .envrc calls 'use openbao'" >&2
         exit 1
       fi
-      if ! token="$(BAO_CLIENT_TIMEOUT=10 ${pkgs.openbao}/bin/bao kv get -mount=secret -field=token claude/forgejo)"; then
-        echo "forgejo-mcp: cannot read secret/claude/forgejo from OpenBao (session expired? run 'direnv reload')" >&2
+      if ! token="$(BAO_CLIENT_TIMEOUT=10 ${pkgs.openbao}/bin/bao kv get -mount=secret -field=token agents/smith/forgejo)"; then
+        echo "forgejo-mcp: cannot read secret/agents/smith/forgejo from OpenBao (session expired? run 'direnv reload')" >&2
         exit 1
       fi
       FORGEJO_URL=https://forge.macopla.com FORGEJO_ACCESS_TOKEN="$token" \
