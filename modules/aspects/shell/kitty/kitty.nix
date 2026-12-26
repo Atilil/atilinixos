@@ -29,9 +29,10 @@
           "f9" = "goto_session -1";
           # New tab, same cwd, joins the active session if any
           "ctrl+shift+t" = "new_tab_with_cwd";
-          "f4" = "launch --add-to-session=. --location=split";
-          "f5" = "launch --add-to-session=. --location=hsplit";
-          "f6" = "launch --add-to-session=. --location=vsplit";
+          # Split side by side, stacked, or along the longest side
+          "f4" = "launch --add-to-session=. --cwd=current --location=vsplit";
+          "f5" = "launch --add-to-session=. --cwd=current --location=hsplit";
+          "f6" = "launch --add-to-session=. --cwd=current --location=split";
         };
 
         settings = {
@@ -64,6 +65,8 @@
 
           remember_window_size = false;
 
+          # Only the splits layout honours the --location of F4, F5 and F6
+          enabled_layouts = "splits,stack";
           window_border_width = "2pt";
           window_padding_width = 2;
           draw_minimal_borders = "true";
