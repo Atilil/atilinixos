@@ -1,0 +1,7 @@
+new_tab [Pi]
+layout splits
+enabled_layouts splits,stack
+cd /home/yoann/Projets/labo-ia
+
+launch kitten run-shell agent-session pi
+focus
