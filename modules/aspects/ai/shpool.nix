@@ -30,7 +30,7 @@ _: {
     # Runs a coding agent that outlives its terminal window
     agentSession = pkgs.writeShellApplication {
       name = "agent-session";
-      runtimeInputs = [config.services.shpool.package pkgs.jq pkgs.util-linux];
+      runtimeInputs = [config.services.shpool.package pkgs.jq pkgs.procps pkgs.util-linux];
       text = ''
         usage() {
           echo "usage: agent-session <claude|pi>    start a new agent" >&2
@@ -54,6 +54,27 @@ _: {
           printf '\e]1337;SetUserVar=AGENT_SESSION\a'
         }
 
+        stop_agent() {
+          local name="$1" runner status=0
+          # The runner leads a terminal session that also contains the agent
+          runner="$(pgrep -f "^[^ ]+ [^ ]+/agent-session-runner $records/$name ")" || true
+
+          # Without its record, the agent counts as quit and is not reopened
+          rm -f "$records/$name"
+          shpool kill "$name" || status=$?
+          [[ -n "$runner" ]] || return "$status"
+
+          # shpool only kills the runner, and an agent can hang while it shuts down.
+          # Pi gives its own cleanup up to 5 seconds.
+          local deadline=$((SECONDS + 8))
+          while ((SECONDS < deadline)); do
+            pgrep -s "$runner" >/dev/null || return "$status"
+            sleep 0.2
+          done
+          pkill -KILL -s "$runner" || true
+          return "$status"
+        }
+
         # Prints: name, directory, label
         list_hidden() {
           shpool list --json |
@@ -71,9 +92,7 @@ _: {
         }
 
         if [[ $# == 2 && "$1" == stop ]]; then
-          # Without its record, the agent counts as quit and is not reopened
-          rm -f "$records/''${2##*/}"
-          shpool kill "$2"
+          stop_agent "''${2##*/}"
           exit
         fi
 
