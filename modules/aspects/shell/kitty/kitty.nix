@@ -23,6 +23,8 @@
           # New window, same cwd (and same host/dir if source is an SSH session)
           "f1" = "new_window_with_cwd";
           "f12" = "close_session";
+          # Also stop all the agents of the current session
+          "shift+f12" = "kitten close_pane.py session";
           # Also stop the idle agents they show, and ask about the working ones
           "kitty_mod+w" = "kitten close_pane.py window";
           "kitty_mod+q" = "kitten close_pane.py tab";

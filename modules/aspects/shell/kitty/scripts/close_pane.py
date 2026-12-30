@@ -1,6 +1,7 @@
-# Closes a window or a tab along with the agents it shows (aspects/ai/shpool.nix).
-# Only these two shortcuts can stop an agent: closing kitty, an OS window or a whole
-# session never goes through here, so it always leaves the agents running.
+# Closes a window, a tab or a session along with the agents it shows
+# (aspects/ai/shpool.nix). Only these shortcuts can stop an agent: closing kitty, an OS
+# window or a session with close_session never goes through here, so it always leaves
+# the agents running.
 #
 # This file is both a kitten, for the shortcuts, and a global watcher, for the state
 # that the agents report with OSC 7501.
@@ -36,6 +37,42 @@ def _empties_os_window(tab, closing):
     return all(w in closing for t in tab.tab_manager_ref() for w in t)
 
 
+def _agents(windows):
+    return {w.id: name for w in windows if (name := w.user_vars.get(AGENT_VAR))}
+
+
+def _stop(boss, name):
+    boss.run_background_process(["agent-session", "stop", name])
+
+
+def _close_session(boss, window):
+    session = window.effective_session_name
+    if not session:
+        boss.ring_bell_if_allowed()
+        return
+
+    def session_windows():
+        return [w for w in boss.all_windows if w.effective_session_name == session]
+
+    def on_confirm(confirmed):
+        if not confirmed:
+            return
+        windows = session_windows()
+        for name in _agents(windows).values():
+            _stop(boss, name)
+        # Unlike close_windows_no_confirm, this makes autosave.py delete the save, which
+        # would bring back empty shells in place of the stopped agents
+        for w in windows:
+            boss.mark_window_for_close(w)
+
+    agents = _agents(session_windows())
+    busy = sum(not _is_idle(boss.window_id_map[id]) for id in agents)
+    message = f"Close the session {session} and stop its agents ({len(agents)})?"
+    if busy:
+        message += f"\nWorking, or in an unknown state: {busy}."
+    boss.confirm(message, on_confirm, window=window, title="Close session?")
+
+
 def main(args):
     pass
 
@@ -45,10 +82,13 @@ def handle_result(args, answer, target_window_id, boss):
     window = boss.window_id_map.get(target_window_id)
     if window is None:
         return
+    if args[1] == "session":
+        _close_session(boss, window)
+        return
     tab = window.tabref()
     is_tab = args[1] == "tab"
     closing = list(tab) if is_tab else [window]
-    agents = {w.id: name for w in closing if (name := w.user_vars.get(AGENT_VAR))}
+    agents = _agents(closing)
 
     # Closing the last window closes kitty, which must not stop any agent
     if not agents or _empties_os_window(tab, closing):
@@ -67,7 +107,7 @@ def handle_result(args, answer, target_window_id, boss):
             if agent is None or agent.user_vars.get(AGENT_VAR) != name:
                 continue
             if stop_asked if id in asked else _is_idle(agent):
-                boss.run_background_process(["agent-session", "stop", name])
+                _stop(boss, name)
         if is_tab and boss.tab_for_id(tab.id):
             boss.close_tab_no_confirm(tab)
         elif window.id in boss.window_id_map:
