@@ -5,7 +5,7 @@
 }: {
   flake-file.inputs.nvf = {
     # renovate: datasource=github-tags depName=NotAShelf/nvf
-    url = "github:NotAShelf/nvf/v26.07";
+    url = "github:NotAShelf/nvf/v26.12";
     inputs.nixpkgs.follows = "nixpkgs";
   };
   den.aspects.dev = {

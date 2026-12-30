@@ -48,7 +48,7 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     nvf = {
-      url = "github:NotAShelf/nvf/v26.07";
+      url = "github:NotAShelf/nvf/v26.12";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     plasma-manager = {
