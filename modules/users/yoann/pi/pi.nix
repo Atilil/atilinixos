@@ -68,7 +68,7 @@ _: {
         "npm:@tintinweb/pi-subagents@0.27.0"
         "npm:pi-lens@4.9.0"
         "npm:pi-background-tasks@2.8.1"
-        "npm:pi-context-view@0.10.0"
+        "npm:pi-context-view@0.11.0"
         "npm:pi-diff-review@0.1.31"
         # Its companion browser extension is loaded unpacked in Helium from the npm
         # install: reload it there after each version bump
