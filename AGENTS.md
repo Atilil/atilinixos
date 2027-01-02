@@ -44,7 +44,8 @@ import-tree loads `modules/`. Paths below are relative to that directory.
 - `users/yoann/agent-layer/`: the shared agent layer (ADR 0004). Harnesses read
   it as-is. **No `.nix` files.** `AGENTS.md` provides global instructions
   (language, style, safeguards), `workspace/AGENTS.md` covers `~/Projets`
-  (profile, repositories, agents), and `skills/` holds personal skills.
+  (profile, repositories, agents), `subagent-models.md` is the grid pi uses to
+  pick subagent models, and `skills/` holds personal skills.
   Use neutral wording ("the agent") and label harness-specific instructions
   ("Claude Code: ..."). Edits take effect without a rebuild.
 - `users/yoann/agent-files.nix` links `~/Projets/AGENTS.md` and personal skills

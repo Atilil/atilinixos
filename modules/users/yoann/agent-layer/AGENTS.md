@@ -40,27 +40,9 @@ unless explicitly overridden by a repository's AGENTS.md
 
 # Subagent models
 
-Pi only. Set `model` and `thinking` on every subagent you launch. Read the
-ticket or task first and pick the model best suited to it:
-
-1. Its difficulty sets the level:
-   - Exploration, simple or mechanical work: Sol or Sonnet, `low`.
-   - Regular implementation: Sol or Sonnet, `medium`.
-   - Complex blocker, architecture, final review: Astra or Opus, `high`.
-2. Its nature decides between the two models of that level. Neither provider is
-   the default, whatever model you run on yourself. Judge from the skills the
-   task needs and from how each model did on similar tickets in this project.
-3. If both suit it equally, spread the load between the providers.
-
-State the model and a one-line reason when you launch each subagent.
-
-IDs: `openai/gpt-6.1-sol`, `openai/gpt-6.3-astra`,
-`claude-code/claude-sonnet-5-6`, `claude-code/claude-opus-5-6`.
-
-Quota notices appear in the conversation when a provider runs low: move new
-subagents to the equivalent model of the other provider, unless its own quota is
-worse. If both are exhausted, stop launching subagents and tell me when the
-first quota resets.
+Pi: before launching any subagent, read
+`~/Projets/nixos/modules/users/yoann/agent-layer/subagent-models.md` once per
+session. It sets the model, effort, approval and failure rules.
 
 # Session logs
 

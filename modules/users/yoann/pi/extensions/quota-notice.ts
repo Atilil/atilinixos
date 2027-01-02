@@ -1,4 +1,5 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent"
+import { Type } from "typebox"
 import { type Account, isFresh, quota, readAccounts } from "../provider-quotas.ts"
 
 const customType = "quota-notice"
@@ -14,20 +15,36 @@ const advice = {
   exhausted: "Launch no new subagent on it.",
 }
 
+type Window = { label: string; usedPercent: number; resetsAt: number }
+
+// A window without data is unused or already reset.
+function usedWindows(account: Account | undefined, now: number): Window[] {
+  return [{ label: "5h", data: quota(account, false, now) }, { label: "weekly", data: quota(account, true, now) }]
+    .flatMap(({ label, data }) => data ? [{ label, usedPercent: data.usedPercent, resetsAt: data.resetsAt }] : [])
+}
+
+function describe({ label, usedPercent, resetsAt }: Window): string {
+  const reset = new Date(resetsAt * 1000)
+    .toLocaleString("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit" })
+  return `${Math.floor(usedPercent)}% of the ${label} window used, resets ${reset}`
+}
+
 function assess(name: string, account: Account | undefined, now: number): { level: Level; text: string } {
   if (!isFresh(account, now)) return { level: "unknown", text: `${name} quota: unknown, do not assume it is available.` }
-  const windows = [{ label: "5h", data: quota(account, false, now) }, { label: "weekly", data: quota(account, true, now) }]
-  // A window without data is unused or already reset.
-  const [worst] = windows.flatMap(({ label, data }) => data ? [{ label, ...data }] : [])
+  const [worst] = usedWindows(account, now)
     .sort((a, b) => b.usedPercent - a.usedPercent || b.resetsAt - a.resetsAt)
   if (!worst || worst.usedPercent < 80) return { level: "ok", text: `${name} quota: available again.` }
   const level = worst.usedPercent >= 95 ? "exhausted" : "low"
-  const reset = new Date(worst.resetsAt * 1000)
-    .toLocaleString("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit" })
-  return {
-    level,
-    text: `${name} quota: ${Math.floor(worst.usedPercent)}% of the ${worst.label} window used, resets ${reset}. ${advice[level]}`,
-  }
+  return { level, text: `${name} quota: ${describe(worst)}. ${advice[level]}` }
+}
+
+function report(): string {
+  const accounts = readAccounts()
+  const now = Date.now() / 1000
+  return (Object.keys(providers) as Key[]).map(key => {
+    const windows = usedWindows(accounts[key], now).map(describe).join("; ")
+    return `${providers[key]}: ${isFresh(accounts[key], now) ? windows || "unused" : "unknown"}`
+  }).join("\n")
 }
 
 export default function (pi: ExtensionAPI) {
@@ -64,6 +81,16 @@ export default function (pi: ExtensionAPI) {
   pi.on("session_start", restore)
   pi.on("session_tree", restore)
   pi.on("session_compact", () => { announced = silent() })
+
+  pi.registerTool({
+    name: "provider_quotas",
+    label: "Provider quotas",
+    description: "Read the Claude and OpenAI subscription usage before assigning models to subagents.",
+    parameters: Type.Object({}),
+    async execute() {
+      return { content: [{ type: "text", text: report() }], details: undefined }
+    },
+  })
 
   // Subagents have no UI and do not choose models.
   pi.on("before_agent_start", (_event, ctx) => {
