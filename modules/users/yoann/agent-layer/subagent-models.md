@@ -6,7 +6,8 @@ yoann's Claude and ChatGPT subscriptions are allowed: nothing billed on top.
 
 ## Grid
 
-Read the ticket before picking its row. Classify it by its hardest part.
+Read the ticket before picking its row. Classify it by its hardest part; if
+several rows fit, take the highest number.
 
 | Row | Work | Claude | OpenAI |
 |---|---|---|---|
@@ -18,6 +19,11 @@ Read the ticket before picking its row. Classify it by its hardest part.
 | 6 | Interface faithful to a mockup | Opus `medium` | Astra `medium` |
 | 7 | Diffuse bug, migration, concurrency, security | Opus `medium` | Astra `high` |
 | 8 | Final review | Opus `high` | Astra `high` |
+
+Work without a ticket uses the same rows:
+
+- Merging a branch: row 1, or row 5 once it has conflicts.
+- Fixing review findings: the row of the hardest finding.
 
 | Name | `model` |
 |---|---|
@@ -33,8 +39,10 @@ Read the ticket before picking its row. Classify it by its hardest part.
 
 - Row 6, and row 7 in an existing repository: Claude.
 - Every other row: the provider with the most quota left, from `provider_quotas`.
+  Compare the most used window of each provider. On a tie, alternate.
+- Unknown quota: use the other provider. If both are unknown, ask yoann.
 - The model you run on yourself is not a reason to pick its provider.
-- A quota notice overrides both rules: at 80% prefer the other provider, unless
+- A quota notice overrides the rules above: at 80% prefer the other provider, unless
   its own quota is worse; at 95% launch nothing on it. If both are at 95%, stop
   launching and tell yoann when the first one resets.
 
@@ -42,7 +50,8 @@ Read the ticket before picking its row. Classify it by its hardest part.
 
 - Three tickets or more: read them all, call `provider_quotas`, then show one
   table (ticket, model, effort, reason) and wait for approval. Once approved,
-  proceed alone and report only the changes.
+  proceed alone and report only the changes. Only a quota notice or a failure
+  changes an approved row.
 - Fewer: launch directly and state the model, effort and reason in one line.
 
 Always pass both `model` and `thinking`.
@@ -50,9 +59,16 @@ Always pass both `model` and `thinking`.
 ## Failure
 
 - Vague ticket or broken environment: fix the cause and keep the model.
-- Otherwise start a fresh subagent on the next stronger model, without a second
-  try at the same level: Haiku or Luna, then Sonnet or Sol, then Opus or Astra.
-  From Opus or Astra, switch to the other one.
+- Otherwise start a fresh subagent one step up, without a second try at the same
+  level. The provider rules pick between the two models of a step:
+
+  | Failed on | Next |
+  |---|---|
+  | Haiku, Luna or Terra | Sonnet `medium` or Sol `medium` |
+  | Sonnet or Sol | Opus `medium` or Astra `high` |
+  | Opus | Astra `high` |
+  | Astra | Opus `medium` |
+
 - After two failures on a ticket, stop and ask yoann.
 
 ## Tracking
