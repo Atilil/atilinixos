@@ -1,39 +1,14 @@
-import { readFileSync } from "node:fs"
 import { homedir } from "node:os"
-import { join } from "node:path"
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent"
 import { truncateToWidth, visibleWidth } from "@earendil-works/pi-tui"
+import { type Account, type Quota, quota, readAccounts } from "../provider-quotas.ts"
 
-// The Headroom plugin of Noctalia already polls both providers and caches the
-// numbers without credentials, so every pi session reads them from there.
-const cachePath = join(process.env.XDG_STATE_HOME || join(homedir(), ".local/state"), "noctalia/plugins/data/ayagmar/headroom/cache.json")
 // Where yoann compacts by hand, well before the automatic compaction.
 const marker = 120_000
 const paint = (color: number, text: string) => `\x1b[38;5;${color}m${text}\x1b[39m`
 const dim = (text: string) => paint(244, text)
 const tokens = (n: number) => n >= 1e6 ? `${+(n / 1e6).toFixed(1)}M` : n >= 1000 ? `${+(n / 1000).toFixed(1)}k` : String(n)
 const days = ["dim.", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam."]
-
-type Quota = { usedPercent: number; resetsAt: number }
-type Account = { snapshot?: { fetchedAt: number; windows: (Quota & { kind: string; periodSeconds: number })[] } }
-
-function readAccounts(): Record<string, Account> {
-  try {
-    const cache = JSON.parse(readFileSync(cachePath, "utf8"))
-    return cache?.version === 2 ? cache.accounts ?? {} : {}
-  } catch {
-    return {}
-  }
-}
-
-function quota(account: Account | undefined, weekly: boolean, now: number): Quota | undefined {
-  const data = account?.snapshot
-  if (!data || !Number.isFinite(data.fetchedAt) || data.fetchedAt > now || now - data.fetchedAt > 900) return
-  if (!Array.isArray(data.windows)) return
-  return data.windows.find(w => w?.kind === (weekly ? "weekly" : "session") &&
-    w.periodSeconds === (weekly ? 604800 : 18000) && Number.isFinite(w.usedPercent) &&
-    w.usedPercent >= 0 && w.usedPercent <= 100 && Number.isFinite(w.resetsAt) && w.resetsAt > now)
-}
 
 function bar(size: number, percent?: number, context?: { used: number | null; limit: number }) {
   const used = context ? context.used ?? 0 : percent ?? 0

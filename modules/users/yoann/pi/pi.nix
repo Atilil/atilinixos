@@ -3,6 +3,8 @@
 # ticket-tracker.ts shows which ticket each parallel pi session works on, feeds
 # the Kitty tab bar and sends a notification when pi waits for the user.
 # quota-footer.ts draws the context and the provider quotas in the footer.
+# quota-notice.ts tells the agent when a provider quota changes level, so it can
+# pick another provider for its next subagents.
 _: {
   den.aspects.yoann.homeManager = {
     config,

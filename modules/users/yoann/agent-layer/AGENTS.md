@@ -38,6 +38,23 @@ unless explicitly overridden by a repository's AGENTS.md
 - Check before editing sensitive files.
 - Get explicit approval before destructive changes.
 
+# Subagent models
+
+Pi only. Set `model` and `thinking` on every subagent you launch, from what the
+ticket or task requires:
+
+- Exploration, simple or mechanical work: `openai/gpt-6.1-sol` or
+  `claude-code/claude-sonnet-5-6`, `low`.
+- Regular implementation: `claude-code/claude-sonnet-5-6` or
+  `openai/gpt-6.1-sol`, `medium`.
+- Complex blocker, architecture, final review: `claude-code/claude-opus-5-6` or
+  `openai/gpt-6.3-astra`, `high`.
+
+Quota notices appear in the conversation when a provider runs low: move new
+subagents to the equivalent model of the other provider, unless its own quota is
+worse. If both are exhausted, stop launching subagents and tell me when the
+first quota resets.
+
 # Session logs
 
 Pi: past sessions live in `~/.pi/agent/sessions/--<cwd>--/*.jsonl`, where
