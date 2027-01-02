@@ -31,7 +31,7 @@ Read the ticket before picking its row. Classify it by its hardest part.
 
 ## Provider
 
-- Row 7 in an existing repository: Claude.
+- Row 6, and row 7 in an existing repository: Claude.
 - Every other row: the provider with the most quota left, from `provider_quotas`.
 - The model you run on yourself is not a reason to pick its provider.
 - A quota notice overrides both rules: at 80% prefer the other provider, unless
@@ -70,6 +70,8 @@ As of 2 January 2027. Revise when a model changes.
 - Artificial Analysis Intelligence Index: Haiku at `high` costs more per task
   than Sonnet at `low` and scores lower. Move up a model rather than raising the
   effort of a small one.
+- SWE-bench Multimodal (Vals AI, visual bugs in JavaScript repositories): Opus
+  resolves 62%, Astra 43%. It is the closest benchmark found for row 6.
 - OpenAI's model selection guide recommends Sol 6.2 for bugs and features in an
   existing codebase, Luna for small bounded edits, Terra for visual work.
 - Rows 2 and 8 are judgement: no benchmark found covers them, nor Django, NixOS
